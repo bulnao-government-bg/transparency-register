@@ -1,0 +1,184 @@
+/* Source Serif 4 — сериен display шрифт само за заглавната йерархия (виж --font-display).
+   Самостоятелно хостван (public/fonts/) — нула външни заявки, за да не противоречи на
+   „Политика за бисквитки" (без ресурси/трети страни). Вариативен instance, покрива
+   тегла 600–700; кирилица + латиница (българският е в стандартния кирилски блок). */
+@font-face {
+  font-family: "Source Serif 4";
+  font-style: normal;
+  font-weight: 600 700;
+  font-display: swap;
+  src: url("/fonts/source-serif-4-cyrillic.woff2") format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: "Source Serif 4";
+  font-style: normal;
+  font-weight: 600 700;
+  font-display: swap;
+  src: url("/fonts/source-serif-4-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
+    U+FEFF, U+FFFD;
+}
+
+:root {
+  /* Марка на Сметната палата на Република България — навѝ #235789 / злато #dda01d
+     (произход: docs/UX-UI-audit-2026-08.md §2.4). Обновеният дизайн (01.09.2026)
+     добавя по-дълбок ink вариант за заглавия и по-топла хартиена основа; палитрата
+     не се сменя, само употребата ѝ. Стойностите са от одобрената дизайнерска канава. */
+  --color-bg: #f7f6f3;
+  --color-surface: #ffffff;
+  --color-border: #e4e1da;
+  --color-border-strong: #d3cfc6;
+  --color-primary: #235789;
+  --color-primary-ink: #163050;
+  --color-primary-dark: #1a4266;
+  --color-accent: #dda01d;
+  --color-accent-dark: #a97a12;
+  --color-bg-accent: #eef4fa;
+  --color-accent-light: #a2c9e9;
+  --color-text: #1c2530;
+  --color-muted: #5f6a78;
+  --color-error: #b3261e;
+  --color-error-bg: #fceceb;
+  /* Само за необратими разрушителни действия (заличаване, изтриване) — виж .button-danger. */
+  --color-danger: #b3261e;
+  --color-danger-dark: #8f1e18;
+  --color-success: #1d7a4c;
+  --color-success-bg: #e6f4ec;
+  --color-warning: #8a5a00;
+  --color-warning-bg: #fdf1dd;
+  --color-info: #235789;
+  --color-info-bg: #eaf3fb;
+  /* Споделена spacing/radius скала — огледална в trbg-web-backoffice/src/index.css,
+     за да носят двете приложения еднакъв "ритъм" въпреки отделните им deployment-и.
+     --radius/--radius-lg се увеличиха с обновения дизайн — синхронизирай в back-office. */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --radius: 8px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+  --shadow-card: 0 2px 4px rgba(22, 48, 77, 0.05), 0 14px 28px rgba(22, 48, 77, 0.07);
+  --font-display: "Source Serif 4", Georgia, "Times New Roman", serif;
+  font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+a {
+  color: var(--color-primary);
+}
+
+a:hover {
+  color: var(--color-primary-dark);
+}
+
+button,
+.button-link {
+  background: var(--color-primary);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius);
+  padding: 0.5rem 1rem;
+  cursor: pointer;
+  font-size: 0.95rem;
+  text-decoration: none;
+  display: inline-block;
+}
+
+button:hover,
+.button-link:hover {
+  background: var(--color-primary-dark);
+  /* Изрично — за <a class="button-link"> глобалното `a:hover` (по-висока
+     специфичност) иначе прави текста тъмносин върху тъмносиния фон. */
+  color: #fff;
+}
+
+button:disabled {
+  background: #9aa5b1;
+  cursor: not-allowed;
+}
+
+/* Необратими разрушителни действия (заличаване на партида, изтриване на файл). */
+.button-danger {
+  background: var(--color-danger);
+}
+
+.button-danger:hover {
+  background: var(--color-danger-dark);
+}
+
+.link-button {
+  background: none;
+  color: var(--color-primary);
+  padding: 0;
+  text-decoration: underline;
+}
+
+.link-button:hover,
+.link-button:disabled {
+  background: none;
+}
+
+/* Без това текстът наследява белия цвят от button:hover и изчезва върху светлия фон. */
+.link-button:hover:not(:disabled) {
+  color: var(--color-primary-dark);
+}
+
+.link-button:disabled {
+  color: var(--color-primary);
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.download-button {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: var(--color-surface);
+  color: var(--color-primary);
+  border: 1px solid var(--color-primary);
+  text-decoration: none;
+}
+
+.download-button:hover {
+  background: var(--color-bg-accent);
+  color: var(--color-primary);
+}
+
+.download-button::before {
+  content: "⬇";
+}
+
+input,
+select {
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius);
+  font-size: 0.95rem;
+  font-family: inherit;
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+  border-color: var(--color-primary);
+}

@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>bg.bulnao.trbg</groupId>
+        <artifactId>trbg-parent</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>trbg-m04-calendar</artifactId>
+    <packaging>jar</packaging>
+    <name>trbg-m04-calendar</name>
+    <description>
+        М04 – Календар за срещи. Нормативно основание: чл. 8, ал. 5-6 ЗППИ;
+        чл. 9-10 от Наредбата.
+
+        Вписване на срещи на органите по чл. 5 с представители на интереси:
+        уникален регистрационен номер при подаване (чл. 10, ал. 2), 3-дневен
+        прозорец за корекции от получаването на номера (чл. 10, ал. 3, проверен
+        през журнала на М12 — не през отделно поле в проекцията), верига от
+        свързани срещи по същия въпрос чрез "предходен номер на среща"
+        (чл. 10, ал. 1, т. 5).
+    </description>
+
+    <dependencies>
+        <dependency>
+            <groupId>bg.bulnao.trbg</groupId>
+            <artifactId>trbg-kernel</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>bg.bulnao.trbg</groupId>
+            <artifactId>trbg-m12-journal</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>bg.bulnao.trbg</groupId>
+            <artifactId>trbg-m08-identity</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <!-- Само за FindMyRegistryRecords — да ограничи справката "срещи" за представител на
+             интереси до собствените му регистрационни номера (М01 не зависи от М04, няма цикъл). -->
+        <dependency>
+            <groupId>bg.bulnao.trbg</groupId>
+            <artifactId>trbg-m01-registry-record</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <!-- Уведомления по е-поща/вътрешна кутия за присъствалите на среща (MeetingNotifier)
+             и наименованието на институцията от номенклатурата. Без цикъл: М10/М11 не зависят от М04. -->
+        <dependency>
+            <groupId>bg.bulnao.trbg</groupId>
+            <artifactId>trbg-m10-notifications</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>bg.bulnao.trbg</groupId>
+            <artifactId>trbg-m11-nomenclature</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-jpa</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webmvc</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-flyway</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+</project>

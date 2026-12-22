@@ -1,0 +1,208 @@
+:root {
+  --color-bg: #f7f6f3;
+  --color-surface: #ffffff;
+  --color-border: #e4e1da;
+  --color-border-strong: #d3cfc6;
+  /* Реалната марка на Сметната палата (navy/gold) — огледално на
+     trbg-web-public/src/index.css, след публичния редизайн от 2026-08-20.
+     Обновеният дизайн (01.09.2026) добавя по-дълбок ink вариант за заглавия
+     и по-топла хартиена основа; back-office-ът синхронизира само токените
+     (и общия визуален речник), без преработка на екрани. */
+  --color-primary: #235789;
+  --color-primary-ink: #163050;
+  --color-primary-dark: #1a4266;
+  --color-text: #1c2530;
+  --color-muted: #5f6a78;
+  --color-error: #b3261e;
+  --color-error-bg: #fceceb;
+  /* Само за необратими разрушителни действия (заличаване, изтриване) — виж .button-danger. */
+  --color-danger: #b3261e;
+  --color-danger-dark: #8f1e18;
+  --color-success: #1d7a4c;
+  --color-success-bg: #e6f4ec;
+  --color-warning: #8a5a00;
+  --color-warning-bg: #fdf1dd;
+  --color-info: #235789;
+  --color-info-bg: #eaf3fb;
+  --color-accent: #dda01d;
+  --color-accent-dark: #a97a12;
+  --color-accent-light: #a2c9e9;
+  --color-bg-accent: #eef4fa;
+  /* Споделена spacing/radius скала — огледална в trbg-web-public/src/index.css,
+     за да носят двете приложения еднакъв "ритъм" въпреки отделните им deployment-и. */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --radius: 8px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+  --shadow-card: 0 2px 4px rgba(22, 48, 77, 0.05), 0 14px 28px rgba(22, 48, 77, 0.07);
+  /* Огледален токен за заглавна серийна йерархия. Публичният сайт хоства
+     Source Serif 4 самостоятелно; back-office-ът засега пада на Georgia
+     (никой служебен екран не ползва серифни заглавия). */
+  --font-display: "Source Serif 4", Georgia, "Times New Roman", serif;
+  font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+a {
+  color: var(--color-primary);
+}
+
+button,
+.button-link {
+  background: var(--color-primary);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius);
+  padding: 0.5rem 1rem;
+  cursor: pointer;
+  font-size: 0.95rem;
+  text-decoration: none;
+  display: inline-block;
+}
+
+button:hover,
+.button-link:hover {
+  background: var(--color-primary-dark);
+}
+
+button:disabled {
+  background: #9aa5b1;
+  cursor: not-allowed;
+}
+
+/* Необратими разрушителни действия (служебно заличаване, изтриване на файл, равнение). */
+.button-danger {
+  background: var(--color-danger);
+}
+
+.button-danger:hover {
+  background: var(--color-danger-dark);
+}
+
+.link-button {
+  background: none;
+  color: var(--color-primary);
+  padding: 0;
+  text-decoration: underline;
+}
+
+/* Връзка-бутон остава връзка и при hover — без тъмния фон от button:hover. */
+.link-button:hover:not(:disabled) {
+  background: none;
+  color: var(--color-primary-dark);
+}
+
+input,
+select,
+textarea {
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  font-size: 0.95rem;
+  /* color-scheme: light по-горе кара повечето браузъри да рендерират нативния select
+     попъп в светла тема; тези две са допълнителна защита за браузъри, които все пак
+     частично наследяват OS тъмна тема за текста/фона на затворения контрол. */
+  background-color: var(--color-surface);
+  color: var(--color-text);
+}
+
+textarea {
+  width: 100%;
+  font-family: inherit;
+  resize: vertical;
+}
+
+/* Видим фокус-пръстен на полетата — огледален с trbg-web-public (обновен дизайн). */
+input:focus,
+select:focus,
+textarea:focus {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+  border-color: var(--color-primary);
+}
+
+/* Модал с преглед преди потвърждение (ReasonModal) — за официален текст, записван в
+   одитния журнал. */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(11, 20, 29, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 60;
+  padding: 1.25rem;
+}
+
+.modal {
+  width: min(560px, 100%);
+  max-height: 88vh;
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.28);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.modal-head {
+  padding: 1.1rem 1.3rem;
+  border-bottom: 1px solid var(--color-border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.modal-head h2 {
+  font-size: 1rem;
+  margin: 0;
+}
+
+.modal-body {
+  padding: 1.1rem 1.3rem;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.reason-modal-label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+  color: var(--color-muted);
+}
+
+.modal-foot {
+  padding: 0.9rem 1.3rem;
+  border-top: 1px solid var(--color-border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.modal-foot-hint {
+  font-size: 0.78rem;
+  color: var(--color-muted);
+}
+
+.modal-foot-actions {
+  display: flex;
+  gap: 0.6rem;
+}

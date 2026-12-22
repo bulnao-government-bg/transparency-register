@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>bg.bulnao.trbg</groupId>
+        <artifactId>trbg-parent</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>trbg-m07-open-data</artifactId>
+    <packaging>jar</packaging>
+    <name>trbg-m07-open-data</name>
+    <description>
+        М07 – Отворени данни и публични програмни интерфейси. Нормативно основание:
+        чл. 18, ал. 1 ЗППИ; чл. 41а-41з ЗДОИ и Наредбата за стандартните условия за
+        повторно използване на информация от обществения сектор.
+
+        Служебен, изцяло справочен модул — обемно/машинночетимо (JSON/CSV)
+        предоставяне на публичните проекции на М06, плюс каталог на наборите
+        (заглавие, лиценз, честота на обновяване, формати) по чл. 41г ЗДОИ. Не
+        поддържа собствено копие на данните; всеки контрол по чл. 20 ЗППИ е вече
+        приложен от М06 при изграждането на публичните DTO-та.
+    </description>
+
+    <dependencies>
+        <dependency>
+            <groupId>bg.bulnao.trbg</groupId>
+            <artifactId>trbg-kernel</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>bg.bulnao.trbg</groupId>
+            <artifactId>trbg-m06-public-portal</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webmvc</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+</project>

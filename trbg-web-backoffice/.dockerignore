@@ -1,0 +1,3 @@
+# Context на самостоятелния Dockerfile е тази папка — коренният .dockerignore не важи тук.
+node_modules
+dist

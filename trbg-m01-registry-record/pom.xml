@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>bg.bulnao.trbg</groupId>
+        <artifactId>trbg-parent</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>trbg-m01-registry-record</artifactId>
+    <packaging>jar</packaging>
+    <name>trbg-m01-registry-record</name>
+    <description>
+        М01 – Регистрова партида (регистрово ядро). Единствен източник на истина за
+        вписаните обстоятелства; журнален (append-only) модел върху М12.
+        Нормативно основание: чл. 12, 14, 16, ал. 2 ЗППИ; чл. 2, 5, 7, ал. 4, 8, ал. 4
+        от Наредбата; чл. 52б ЗЕУ; чл. 11-12 НОИИСРЕАУ.
+    </description>
+
+    <dependencies>
+        <dependency>
+            <groupId>bg.bulnao.trbg</groupId>
+            <artifactId>trbg-kernel</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>bg.bulnao.trbg</groupId>
+            <artifactId>trbg-m12-journal</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>bg.bulnao.trbg</groupId>
+            <artifactId>trbg-m11-nomenclature</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>bg.bulnao.trbg</groupId>
+            <artifactId>trbg-m08-identity</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <!-- Известява РИ/служебната опашка при промяна на статуса на партидата — виж
+                 RegistryRecordService. Не е кръгова зависимост, М10 не зависи от М01
+                 (виж bg.bulnao.trbg.m10.port.out.RegistryRecordAccessPort javadoc). -->
+            <groupId>bg.bulnao.trbg</groupId>
+            <artifactId>trbg-m10-notifications</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <!-- RegiX lookup при вписване на ЮЛ с BG (autofill на "Наименование на органа по
+                 регистрация"/"Наименование и правна форма") — виж RegistryLookupsController.
+                 М09 адаптерите са dev/тестови заглушки (@Profile("!prod")), реален RegiX изисква
+                 достъп до средите на МЕУ. Не е кръгова зависимост — М09 не зависи от М01. -->
+            <groupId>bg.bulnao.trbg</groupId>
+            <artifactId>trbg-m09-external-registries</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-jpa</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webmvc</artifactId>
+        </dependency>
+        <dependency>
+            <!-- Bean validation (jakarta.validation) за REST DTO-тата на RegistryRecordController,
+                 по ограниченията (min/max/chars/R-C-O) от ekranRegistyr.xlsx, лист "form" — виж
+                 docs/ekranRegistyr.xlsx и javadoc-ите на request record-ите в контролера. -->
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-flyway</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+</project>

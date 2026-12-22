@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>bg.bulnao.trbg</groupId>
+        <artifactId>trbg-parent</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>trbg-app</artifactId>
+    <packaging>jar</packaging>
+    <name>trbg-app</name>
+    <description>
+        Разгръщаемото Spring Boot приложение — сглобява всички модули на модулния
+        монолит в едно изпълнимо приложение (раздел 3.1 от архитектурния документ).
+        Не съдържа бизнес логика — само main класа, конфигурацията и (по-късно)
+        кросрязните non-functional adapters (сигурност, observability).
+    </description>
+
+    <dependencies>
+        <dependency>
+            <groupId>bg.bulnao.trbg</groupId>
+            <artifactId>trbg-m01-registry-record</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>bg.bulnao.trbg</groupId>
+            <artifactId>trbg-m11-nomenclature</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>bg.bulnao.trbg</groupId>
+            <artifactId>trbg-m12-journal</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>bg.bulnao.trbg</groupId>
+            <artifactId>trbg-m08-identity</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>bg.bulnao.trbg</groupId>
+            <artifactId>trbg-m02-registration</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>bg.bulnao.trbg</groupId>
+            <artifactId>trbg-m03-review</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>bg.bulnao.trbg</groupId>
+            <artifactId>trbg-m09-external-registries</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>bg.bulnao.trbg</groupId>
+            <artifactId>trbg-m04-calendar</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>bg.bulnao.trbg</groupId>
+            <artifactId>trbg-m05-legislative-footprint</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>bg.bulnao.trbg</groupId>
+            <artifactId>trbg-m06-public-portal</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>bg.bulnao.trbg</groupId>
+            <artifactId>trbg-m07-open-data</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>bg.bulnao.trbg</groupId>
+            <artifactId>trbg-m10-notifications</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>bg.bulnao.trbg</groupId>
+            <artifactId>trbg-m13-reporting</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webmvc</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+        <dependency>
+            <!-- Генерира /v3/api-docs — само за Strix API security сканиране на тестовата среда,
+                 виж springdoc.api-docs.enabled в application.yml (по подразбиране изключен). -->
+            <groupId>org.springdoc</groupId>
+            <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+            <version>3.3.0</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <finalName>trbg-app</finalName>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <version>${spring-boot.version}</version>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>repackage</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

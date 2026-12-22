@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="bg">
+<head>
+<meta charset="UTF-8">
+<title>Печат</title>
+<style>
+  /* Изолиран, самостоятелен шаблон 75mm×20mm — рендира се отделно от основния сертификат
+     (openhtmltopdf → PDFBox rasterize) и се вгражда като appearance изображение в реалния PDF
+     signature widget (виж CertificatePdfSigner). Не се вгражда чрез <img> в основния
+     template.html — печатът вече не е декоративно съдържание на страницата, а appearance на
+     истинско AcroForm поле за подпис.
+
+     Размерът е фиксиран (@page — твърда граница, съдържание над нея прелива на 2-ра страница,
+     която се губи при rasterize-ване само на страница 0) — .meta колоната трябва да е достатъчно
+     широка organizационното име "Сметна палата на Република България" да се събере на ЕДИН ред
+     при 6pt, иначе пренася се на 3 реда и не се събира във височината. */
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:#fbf8f1;}
+  .seal{
+    width:75mm;height:20mm;
+    display:table;
+    font-family:'PT Serif', Georgia, 'Times New Roman', serif;
+  }
+  .mark{
+    display:table-cell;
+    vertical-align:middle;
+    width:26mm;
+    text-align:center;
+    font-style:italic;
+    font-weight:700;
+    font-size:14pt;
+    color:#0a2f5c;
+    padding-right:3mm;
+    border-right:1pt solid #c79a3c;
+  }
+  .meta{
+    display:table-cell;
+    vertical-align:middle;
+    text-align:left;
+    padding-left:3mm;
+    font-family:'Montserrat',sans-serif;
+    font-size:6pt;
+    color:#4a5a70;
+    line-height:1.5;
+    white-space:nowrap;
+  }
+  .meta .label{
+    font-weight:700;
+    color:#062240;
+  }
+  @page{ size:75mm 20mm; margin:0; }
+</style>
+</head>
+<body>
+  <div class="seal">
+    <div class="mark">Сметна палата</div>
+    <div class="meta">
+      <div class="label">Цифрово подписано от</div>
+      Сметна палата на Република България<br>
+      Дата: {{ISSUE_DATE}}
+    </div>
+  </div>
+</body>
+</html>

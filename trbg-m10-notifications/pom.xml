@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>bg.bulnao.trbg</groupId>
+        <artifactId>trbg-parent</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>trbg-m10-notifications</artifactId>
+    <packaging>jar</packaging>
+    <name>trbg-m10-notifications</name>
+    <description>
+        М10 – Уведомления и съобщения. Нормативно основание: чл. 7, ал. 2-3,
+        чл. 11, ал. 2 от Наредбата; чл. 17, ал. 1, т. 1 ЗППИ.
+
+        Всички изходящи комуникации на Системата: вътрешна пощенска кутия
+        (основен канал за указанията по чл. 7, ал. 2-3), е-поща и SMS до
+        декларираните данни за контакт. Изпращането никога не хвърля грешка
+        нагоре при провал на външен доставчик — статусът се записва като
+        FAILED (същият принцип на деградирал режим, установен в М09), за да
+        не блокира предизвикалата уведомлението операция. Шаблони с версии
+        (текущата версия в собствената проекция, историята — в журнала на М12).
+    </description>
+
+    <dependencies>
+        <dependency>
+            <groupId>bg.bulnao.trbg</groupId>
+            <artifactId>trbg-kernel</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>bg.bulnao.trbg</groupId>
+            <artifactId>trbg-m12-journal</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>bg.bulnao.trbg</groupId>
+            <artifactId>trbg-m08-identity</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-jpa</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webmvc</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-mail</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-flyway</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+</project>

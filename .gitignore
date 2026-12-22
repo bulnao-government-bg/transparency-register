@@ -1,0 +1,52 @@
+target/
+*.class
+.claude/
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.project
+.classpath
+*.log
+.env
+.DS_Store
+HELP.md
+/build/
+/out/
+# Локален JDK 21 / Maven, качени за реален mvn build в средата на асистента —
+# не се пазят в git (голям бинарен baggage, не е нужен на друга машина).
+/tools/
+
+# superpowers brainstorming visual-companion mockup сесии (локален scratch, не за git)
+.superpowers/
+# Локален Maven repo cache + временен Vite build изход, ползвани само за
+# проверка на промени (mvn test / vite build) в тази среда — виж
+# docs/PROJECT_STATUS.md "Как се проверява промяна".
+/.m2repo/
+/.build-check/
+.roundtrip-test
+application-local.yml
+application-local.yaml
+.git-credentials
+delete-test.tmp.moved*
+
+# Фронтенди (trbg-web-public, trbg-web-backoffice)
+node_modules/
+dist/
+
+# Build изход от trbg-web-public, копиран от scripts/build-frontend.sh в
+# trbg-app преди packaging (виж trbg-app/Dockerfile) — генериран, не се пази в git.
+trbg-app/src/main/resources/static/*
+!trbg-app/src/main/resources/static/.gitkeep
+.buildtmp/
+
+# Локален keystore (SealCertificateProvider self-signed .p12 печат-сертификат),
+# генериран при първо стартиране на приложението — виж SealCertificateConfig.
+data/
+
+# TLS сертификати за nginx шлюза (срез 4b) — server.* се генерират локално
+# (scripts/gen-selfsigned-certs.sh). Тук има ПРИВАТНИ ключове — не в git. QTSP bundle-ът (публичен) е
+# в deploy/nginx/trusted-qtsp-bundle.pem и се копира тук от scripts/pull-and-run-3planes.sh.
+deploy/nginx/certs/

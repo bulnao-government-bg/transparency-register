@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>bg.bulnao.trbg</groupId>
+        <artifactId>trbg-parent</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>trbg-m02-registration</artifactId>
+    <packaging>jar</packaging>
+    <name>trbg-m02-registration</name>
+    <description>
+        М02 – Вписване и промени (самообслужване). Декларация по образеца от
+        приложението към чл. 5, ал. 7 от Наредба № Н-1, подписана с КЕП: при
+        валиден подпис партидата преминава автоматично във "вписване" (чл. 6,
+        ал. 3 от Наредбата) — без одобрение от служител.
+        Нормативно основание: чл. 14, ал. 4-6, чл. 15 ЗППИ; чл. 5-7 от Наредбата;
+        чл. 5, чл. 24 ЗЕУ.
+    </description>
+
+    <dependencies>
+        <dependency>
+            <groupId>bg.bulnao.trbg</groupId>
+            <artifactId>trbg-kernel</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>bg.bulnao.trbg</groupId>
+            <artifactId>trbg-m01-registry-record</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>bg.bulnao.trbg</groupId>
+            <artifactId>trbg-m04-calendar</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>bg.bulnao.trbg</groupId>
+            <artifactId>trbg-m08-identity</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>bg.bulnao.trbg</groupId>
+            <artifactId>trbg-m12-journal</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <!-- Описания на номенклатурни кодове (сфери на дейност, област на интерес, вид
+             идентификатор, вид на акта) за декларацията — виж DeclarationPdfRenderer. -->
+        <dependency>
+            <groupId>bg.bulnao.trbg</groupId>
+            <artifactId>trbg-m11-nomenclature</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <!-- Известява РИ при отхвърлена декларация — виж DeclarationService. -->
+        <dependency>
+            <groupId>bg.bulnao.trbg</groupId>
+            <artifactId>trbg-m10-notifications</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <!-- Проверка за починал/заличен субект при подаване на декларация — виж DeclarationService. -->
+        <dependency>
+            <groupId>bg.bulnao.trbg</groupId>
+            <artifactId>trbg-m09-external-registries</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-jpa</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webmvc</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-flyway</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+
+        <!-- PDF генериране на предварителния преглед на декларацията (Приложение към чл. 5,
+             ал. 7 от Наредба № Н-1) — виж DeclarationPdfRenderer. Apache License 2.0. -->
+        <dependency>
+            <groupId>org.apache.pdfbox</groupId>
+            <artifactId>pdfbox</artifactId>
+            <version>3.0.3</version>
+        </dependency>
+
+        <!-- Крипто примитиви за PAdES подпечатване на декларацията (Б от поредицата) —
+             голият JDK няма публично API за построяване на X.509 сертификат от keypair,
+             нито за CMS/PKCS7 подписна структура. MIT-подобен лиценз. -->
+        <dependency>
+            <groupId>org.bouncycastle</groupId>
+            <artifactId>bcprov-jdk18on</artifactId>
+            <version>1.87</version>
+        </dependency>
+        <dependency>
+            <groupId>org.bouncycastle</groupId>
+            <artifactId>bcpkix-jdk18on</artifactId>
+            <version>1.87</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+</project>

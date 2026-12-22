@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>bg.bulnao.trbg</groupId>
+        <artifactId>trbg-parent</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>trbg-m06-public-portal</artifactId>
+    <packaging>jar</packaging>
+    <name>trbg-m06-public-portal</name>
+    <description>
+        М06 – Публичен портал и справки. Нормативно основание: чл. 18, ал. 1,
+        чл. 20 ЗППИ; чл. 2, ал. 2 от Наредбата; чл. 39-40 НОИИСРЕАУ.
+
+        Свободен, безплатен, публичен достъп (без идентификация) до
+        Регистъра — четене само през защитени публични проекции, изградени
+        тук от портовете за справки на М01/М04/М05/М12. Строг контрол на
+        разкриваните данни по чл. 20 ЗППИ: ЕГН/ЛНЧ, дата на раждане и данни
+        за контакт (е-поща, телефон) НИКОГА не напускат този модул — публичните
+        DTO-та физически нямат полета за тях, вместо да се разчита на
+        филтриране при сериализация.
+
+        Собствена таблица само за издадените удостоверения (issued_certificate,
+        чл. 1, ал. 1, т. 1 от Наредбата; чл. 52б, ал. 1, т. 4 ЗЕУ) — снимка на
+        публичните обстоятелства към момента на издаване, за да е проверимо
+        удостоверението и по-късно, дори ако партидата се промени.
+    </description>
+
+    <dependencies>
+        <dependency>
+            <groupId>bg.bulnao.trbg</groupId>
+            <artifactId>trbg-kernel</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>bg.bulnao.trbg</groupId>
+            <artifactId>trbg-m01-registry-record</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>bg.bulnao.trbg</groupId>
+            <artifactId>trbg-m08-identity</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>bg.bulnao.trbg</groupId>
+            <artifactId>trbg-m04-calendar</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>bg.bulnao.trbg</groupId>
+            <artifactId>trbg-m05-legislative-footprint</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>bg.bulnao.trbg</groupId>
+            <artifactId>trbg-m12-journal</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <!-- Резолюция на POLICYAREAS/AREAOFINTEREST кодове до описания за удостоверението
+                 (PDF) — виж CertificateService/NomenclatureLookup. -->
+            <groupId>bg.bulnao.trbg</groupId>
+            <artifactId>trbg-m11-nomenclature</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-jpa</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webmvc</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-flyway</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <!-- HTML/CSS → PDF рендиране на удостоверението (Приложение А design, виж
+                 CertificatePdfRendererAdapter) — единствената в проекта HTML-driven PDF
+                 нужда (DeclarationPdfRenderer в М02 чертае ръчно с PDFBox, различен случай:
+                 тук дизайнът е одобрен като HTML/CSS шаблон, не бива да се пресъздава).
+
+                 at.datenwort fork, НЕ оригиналния com.openhtmltopdf:openhtmltopdf-pdfbox —
+                 оригиналът (последен release 1.0.10) е компилиран срещу PDFBox 2.x API
+                 (напр. PDType1Font.COURIER_BOLD_OBLIQUE като static поле), премахнато в
+                 PDFBox 3.x, който вече е версията в целия останал проект (М02/М08, през
+                 Spring Boot BOM управление) — NoSuchFieldError при рендиране с оригинала.
+                 Този fork е компилиран срещу PDFBox 3.0.0, съвместим. -->
+            <groupId>at.datenwort.openhtmltopdf</groupId>
+            <artifactId>openhtmltopdf-pdfbox</artifactId>
+            <version>1.1.4</version>
+        </dependency>
+        <dependency>
+            <!-- openhtmltopdf изисква строг, well-formed XHTML вход — template.html е обикновен
+                 HTML5 (незатворени <meta>/<img>/<br>, вложени entities и т.н.), затова се
+                 парсва през jsoup и се подава като W3C DOM, не като суров String. -->
+            <groupId>org.jsoup</groupId>
+            <artifactId>jsoup</artifactId>
+            <version>1.24.1</version>
+        </dependency>
+        <dependency>
+            <!-- QR код за публична проверка, вграден в удостоверението. -->
+            <groupId>com.google.zxing</groupId>
+            <artifactId>core</artifactId>
+            <version>3.5.3</version>
+        </dependency>
+        <dependency>
+            <groupId>com.google.zxing</groupId>
+            <artifactId>javase</artifactId>
+            <version>3.5.3</version>
+        </dependency>
+        <dependency>
+            <!-- Реален PAdES (CMS/PKCS7) подпис на удостоверението — огледално на
+                 trbg-m02-registration's DeclarationPdfSigner/SealCertificateProvider (същия
+                 self-signed сертификат, споделен keystore файл). BouncyCastle, единствената
+                 JCA библиотека в проекта с готова поддръжка за X.509 self-signed сертификати
+                 и CMS/PKCS7 подписна структура. MIT-подобен лиценз. -->
+            <groupId>org.bouncycastle</groupId>
+            <artifactId>bcprov-jdk18on</artifactId>
+            <version>1.87</version>
+        </dependency>
+        <dependency>
+            <groupId>org.bouncycastle</groupId>
+            <artifactId>bcpkix-jdk18on</artifactId>
+            <version>1.87</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+</project>

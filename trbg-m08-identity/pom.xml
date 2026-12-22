@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>bg.bulnao.trbg</groupId>
+        <artifactId>trbg-parent</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>trbg-m08-identity</artifactId>
+    <packaging>jar</packaging>
+    <name>trbg-m08-identity</name>
+    <description>
+        М08 – Идентификация, достъп и овластяване. Електронна идентификация (eAuth
+        2.0 на ДАЕУ — SAML 2.0 Web Browser SSO, HTTP-POST binding, НЕ OpenID
+        Connect), валидиране на квалифициран електронен подпис (КЕП) върху
+        декларацията по чл. 5, ал. 7 от Наредбата, ролеви модел (kernel.Actor.Role).
+        Нормативно основание: чл. 5, чл. 24 ЗЕУ; чл. 5, ал. 7, чл. 6, ал. 2,
+        чл. 9, ал. 4-5 от Наредбата.
+
+        Реалната SAML2 интеграция е окабелена (виж EauthSamlConfig, trbg.eauth.mode=saml)
+        с регистрираните пред ДАЕУ OID-та (заявление за присъединяване, тестова и
+        продукционна версия) — тестовата среда (eauth-test.egov.bg) е готова за проверка,
+        продукционната конфигурация е нанесена, но НЕВАЛИДИРАНА (изисква SP сертификат за
+        подписване). Портовете за КЕП-валидиране още имат само dev mock адаптери. По
+        подразбиране (trbg.eauth.mode=mock) остава dev mock адаптерът на IdentityProviderPort
+        — двата пътя (мок JSON /eauth/login и реален SAML2 браузърен redirect) съществуват
+        паралелно, не взаимно изключващо се на ниво Spring bean.
+
+        Междинно (docs preview: raздел "Уеб интерфейс" — UI фаза): реален вход с
+        потребителско име/парола (UserAccount) + JWT сесия, докато не се включи
+        eAuth. Позволява истинско разграничаване по роля (kernel.Actor.Role) за
+        REST API-то и за двата уеб фронтенда (публичен/back-office), включително
+        филтъра {@code JwtAuthenticationFilter} и помощника {@code CurrentActor}
+        за извличане на текущия извършител от Spring Security контекста вместо
+        hardcoded dev заглушки в контролерите на другите модули.
+    </description>
+
+    <dependencies>
+        <dependency>
+            <groupId>bg.bulnao.trbg</groupId>
+            <artifactId>trbg-kernel</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <!-- M12 е споделена audit-log зависимост, ползвана от всеки друг модул — виж
+             CLAUDE.md. Одобрения на INSTITUTION_ADMIN, промени на роля и ротация/
+             деактивация на partner credential трябва да се журнализират (код ревю
+             от 2026-09-05: този модул беше единственото изключение). -->
+        <dependency>
+            <groupId>bg.bulnao.trbg</groupId>
+            <artifactId>trbg-m12-journal</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
+        <!-- Имената при регистрация идват от ГРАО/МВР през RegiX (М09 LookupRegistrySubject) — виж
+             RegixNaturalPersonLookupAdapter. М09 не зависи от М08 (само kernel + М12), няма цикъл. -->
+        <dependency>
+            <groupId>bg.bulnao.trbg</groupId>
+            <artifactId>trbg-m09-external-registries</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webmvc</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
+        <!-- Реалната SAML2 SSO интеграция с еАвт 2.0 (виж EauthSamlConfig) — версията идва
+             от spring-boot-dependencies BOM (parent pom), не е нужно да се фиксира тук. -->
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-saml2-service-provider</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-jpa</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-flyway</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+
+        <!-- JWT издаване/валидиране за сесиите на UserAccount (не е част от Spring Boot BOM). -->
+        <dependency>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt-api</artifactId>
+            <version>${jjwt.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt-impl</artifactId>
+            <version>${jjwt.version}</version>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt-jackson</artifactId>
+            <version>${jjwt.version}</version>
+            <scope>runtime</scope>
+        </dependency>
+
+        <!-- Крипто примитиви за PAdES подпечатване и проверка на подписа на декларацията —
+             голият JDK няма публично API за построяване на X.509 сертификат от keypair,
+             нито за CMS/PKCS7 подписна структура. MIT-подобен лиценз. -->
+        <dependency>
+            <groupId>org.bouncycastle</groupId>
+            <artifactId>bcprov-jdk18on</artifactId>
+            <version>1.87</version>
+        </dependency>
+        <dependency>
+            <groupId>org.bouncycastle</groupId>
+            <artifactId>bcpkix-jdk18on</artifactId>
+            <version>1.87</version>
+        </dependency>
+
+        <!-- Четене на PAdES подписа (сигнатурен речник, /ByteRange покритие) от качения
+             PDF при проверка на КЕП — виж DeclarationPdfRenderer в trbg-m02-registration
+             за подпечатването. Apache License 2.0. -->
+        <dependency>
+            <groupId>org.apache.pdfbox</groupId>
+            <artifactId>pdfbox</artifactId>
+            <version>3.0.3</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+            </resource>
+            <!-- Доверените издатели на КЕП — същият файл, който ползва и nginx (служебният вход), без копие.
+                 Чете го PadesSignatureValidationAdapter. -->
+            <resource>
+                <directory>${project.basedir}/../deploy/nginx</directory>
+                <targetPath>qtsp</targetPath>
+                <includes>
+                    <include>trusted-qtsp-bundle.pem</include>
+                </includes>
+            </resource>
+        </resources>
+    </build>
+</project>

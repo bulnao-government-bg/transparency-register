@@ -1,0 +1,16 @@
+.git
+**/target
+**/.idea
+**/*.iml
+docs
+scripts
+.roundtrip-test*
+*.md
+**/node_modules
+**/dist
+# Тайни — нужни са само при стартиране (--env-file, монтирани сертификати), не при build.
+# Само в корена: trbg-web-*/.env (VITE_*) се чете от vite build.
+.env
+.env.*
+!.env.example
+deploy/nginx/certs

@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="bg">
+<head>
+<meta charset="UTF-8">
+<title>Удостоверение — Регистър за прозрачност</title>
+<style>
+  /* ВАЖНО: рендер engine-ът тук (openhtmltopdf, CSS 2.1-базиран) НЕ поддържа CSS custom
+     properties (var()) нито Flexbox — и двете широко ползвани в оригиналния Приложение А
+     дизайн. Всички стойности по-долу са буквалните литерали от оригиналните :root променливи
+     (НЕ променени цветове/шрифтове/разположение), а flex контейнерите са пренаписани с
+     table-cell/inline-block/absolute позициониране, които дават СЪЩИЯ визуален резултат в
+     този конкретен, фиксирано-оразмерен (297mm×210mm, известно съдържание) документ —
+     технически rendering pipeline адаптации, не дизайнерска промяна. */
+  *{box-sizing:border-box;}
+  html,body{
+    margin:0;padding:0;
+    font-family:'PT Serif', Georgia, 'Times New Roman', serif;
+    color:#1c2a3a;
+  }
+  .cert{
+    position:relative;
+    width:297mm;
+    height:210mm;
+    background-color:#fbf8f1;
+    background:radial-gradient(ellipse at 50% 0%, #ffffff 0%, #fbf8f1 60%), #fbf8f1;
+    overflow:hidden;
+  }
+
+  /* ---- decorative frame ---- */
+  .frame-outer{
+    position:absolute; top:8mm; right:8mm; bottom:8mm; left:8mm;
+    border:2.2pt solid #0a2f5c;
+  }
+  .frame-inner{
+    position:absolute; top:10.4mm; right:10.4mm; bottom:10.4mm; left:10.4mm;
+    border:1pt solid #c79a3c;
+  }
+  .corner{
+    position:absolute;
+    width:16mm;height:16mm;
+    border:2.2pt solid #0a2f5c;
+  }
+  .corner::after{
+    content:"";
+    position:absolute;
+    width:8mm;height:8mm;
+    border:1pt solid #c79a3c;
+  }
+  .corner.tl{top:8mm;left:8mm;border-right:none;border-bottom:none;}
+  .corner.tl::after{top:2.4mm;left:2.4mm;border-right:none;border-bottom:none;}
+  .corner.tr{top:8mm;right:8mm;border-left:none;border-bottom:none;}
+  .corner.tr::after{top:2.4mm;right:2.4mm;border-left:none;border-bottom:none;}
+  .corner.bl{bottom:8mm;left:8mm;border-right:none;border-top:none;}
+  .corner.bl::after{bottom:2.4mm;left:2.4mm;border-right:none;border-top:none;}
+  .corner.br{bottom:8mm;right:8mm;border-left:none;border-top:none;}
+  .corner.br::after{bottom:2.4mm;right:2.4mm;border-left:none;border-top:none;}
+
+  /* ---- watermark ---- */
+  .watermark{
+    position:absolute;
+    left:73.5mm; top:55mm;
+    width:150mm;
+  }
+  .watermark img{width:100%; display:block;}
+
+  /* ---- content ---- */
+  .content{
+    position:relative;
+    z-index:2;
+    padding:10mm 24mm 13mm;
+    text-align:center;
+  }
+
+  .top-line{
+    font-family:'Montserrat',sans-serif;
+    font-size:8.4pt;
+    letter-spacing:3px;
+    color:#0a2f5c;
+    font-weight:600;
+    margin-top:1mm;
+  }
+
+  .logo{
+    height:23mm;
+    margin-top:2mm;
+  }
+
+  .agency-line{
+    font-family:'Montserrat',sans-serif;
+    font-size:8pt;
+    letter-spacing:2.6px;
+    color:#0a2f5c;
+    font-weight:500;
+    margin-top:2mm;
+  }
+
+  .rule{
+    width:64mm;
+    height:1px;
+    background:linear-gradient(90deg, transparent, #c79a3c, transparent);
+    background-color:#c79a3c;
+    margin:3.5mm auto 3mm;
+  }
+
+  .title{
+    font-family:'PT Serif', serif;
+    font-weight:700;
+    font-size:25pt;
+    letter-spacing:4.5px;
+    color:#062240;
+    margin:0;
+  }
+  .subtitle{
+    font-family:'Montserrat',sans-serif;
+    font-size:10.5pt;
+    letter-spacing:1px;
+    color:#4a5a70;
+    margin-top:2mm;
+    line-height:1.4;
+  }
+
+  .lede{
+    font-size:11.5pt;
+    color:#1c2a3a;
+    margin-top:5mm;
+    line-height:1.5;
+  }
+
+  .name{
+    display:inline-block;
+    font-family:'PT Serif', serif;
+    font-style:italic;
+    font-weight:700;
+    font-size:24pt;
+    color:#062240;
+    margin:3.5mm 0 1.5mm;
+    padding-bottom:1.5mm;
+    border-bottom:1pt solid #d8c288;
+    min-width:160mm;
+  }
+
+  .body-text{
+    display:inline-block;
+    font-size:11.5pt;
+    line-height:1.7;
+    max-width:210mm;
+    margin-top:3.5mm;
+  }
+  .body-text b{ color:#062240; }
+
+  .facts{
+    margin-top:5mm;
+    font-family:'Montserrat',sans-serif;
+    text-align:center;
+  }
+  .fact{
+    display:inline-block;
+    vertical-align:top;
+    text-align:center;
+    min-width:40mm;
+    max-width:56mm;
+    margin:0 4mm;
+  }
+  .fact .k{
+    font-size:7.4pt;
+    letter-spacing:1.4px;
+    color:#7a6a3f;
+    text-transform:uppercase;
+    font-weight:600;
+  }
+  .fact .v{
+    font-family:'PT Serif', serif;
+    font-size:11pt;
+    color:#062240;
+    font-weight:700;
+    margin-top:1.5mm;
+    line-height:1.3;
+  }
+
+  /* Дата на издаване — долу вдясно на страницата (отделно от основните факти горе), позиция
+     фиксирана спрямо .cert, а не спрямо flow-a, за да остане винаги в ъгъла, независимо от
+     дължината на съдържанието над него. */
+  .issue-date-corner{
+    position:absolute;
+    right:14mm; bottom:11mm;
+    text-align:right;
+    font-family:'Montserrat',sans-serif;
+  }
+  .issue-date-corner .k{
+    font-size:6.6pt;
+    letter-spacing:1.2px;
+    color:#7a6a3f;
+    text-transform:uppercase;
+    font-weight:600;
+  }
+  .issue-date-corner .v{
+    font-family:'PT Serif', serif;
+    font-size:9.5pt;
+    color:#062240;
+    font-weight:700;
+    margin-top:1mm;
+  }
+
+  /* QR + legal текст са деца директно на .cert (не на .content) — position:absolute на ФИКСИРАНИ,
+     page-relative координати, съзнателно приети (не зависят от височината на съдържанието над
+     тях в .content). Печатът вече не е част от HTML/CSS изобщо — той е истински PDF signature
+     widget (виж CertificatePdfSigner, М06), позициониран директно през PDFBox на координати,
+     съответстващи 1:1 на тези тук (виж SEAL_WIDGET_* константите в адаптера) — на дясно от QR,
+     symmetric спрямо центъра на страницата. При необичайно дълги "Сфери на дейност"/"Области на
+     интерес" (факти в .content) е възможно рядко визуално застъпване с тях — съзнателно приет
+     компромис (по-добре рядко застъпване, отколкото подрязване на правно-значими декларирани
+     данни в официален документ). */
+  .qr-block{
+    position:absolute;
+    left:94.5mm; bottom:31mm;
+    text-align:center;
+  }
+  .qr{
+    width:20mm;height:20mm;
+    border:1pt solid #0a2f5c;
+  }
+
+  .legal{
+    position:absolute;
+    left:24mm; right:24mm; bottom:10mm;
+    /* дясно поле, колкото ъгловата "Дата на издаване" отдолу вдясно, за да не се застъпват
+       редовете на този параграф с нея. */
+    padding:0 40mm;
+    text-align:center;
+    font-family:'Montserrat',sans-serif;
+    font-size:6pt;
+    color:#8a92a0;
+    line-height:1.5;
+    letter-spacing:.2px;
+  }
+
+  @page{ size:297mm 210mm; margin:0; }
+</style>
+</head>
+<body>
+    <div class="cert">
+      <div class="frame-outer"></div>
+      <div class="frame-inner"></div>
+      <div class="corner tl"></div>
+      <div class="corner tr"></div>
+      <div class="corner bl"></div>
+      <div class="corner br"></div>
+
+      <div class="watermark">
+        <img src="{{LOGO_ASSET_URL_OR_DATA_URI}}" alt="">
+      </div>
+
+      <div class="content">
+        <div class="top-line">РЕПУБЛИКА БЪЛГАРИЯ</div>
+        <img class="logo" src="{{LOGO_ASSET_URL_OR_DATA_URI}}" alt="Сметна палата">
+        <div class="agency-line">РЕГИСТЪР ЗА ПРОЗРАЧНОСТ</div>
+
+        <div class="rule"></div>
+
+        <h1 class="title">УДОСТОВЕРЕНИЕ</h1>
+        <div class="subtitle">
+          за вписване в Регистъра за прозрачност по чл. 12 от Закона за прозрачност при<br>
+          представителство на интереси и Наредба № Н-1 от 8 юли 2026 г.
+        </div>
+
+        <div class="lede">Настоящото удостоверение потвърждава, че</div>
+
+        <div class="name">{{FULL_NAME_OR_ENTITY_NAME}}</div>
+
+        <div class="body-text">
+          е вписан(а) в Регистъра за прозрачност в качеството на <b>представител на интереси</b>
+          по смисъла на чл.&nbsp;13, ал.&nbsp;1 от Закона за прозрачност при представителство на интереси.
+        </div>
+
+        <div class="facts">
+          <div class="fact">
+            <div class="k">Регистрационен №</div>
+            <div class="v">{{REGISTRATION_NUMBER}}</div>
+          </div>
+          <div class="fact">
+            <div class="k">Дата на вписване</div>
+            <div class="v">{{REGISTRATION_DATE}}</div>
+          </div>
+          <div class="fact">
+            <div class="k">Статус на вписването</div>
+            <div class="v">Вписване (към датата на издаване)</div>
+          </div>
+          <div class="fact">
+            <div class="k">Сфери на дейност</div>
+            <div class="v">{{SPHERES_OF_ACTIVITY_JOINED}}</div>
+          </div>
+          <div class="fact">
+            <div class="k">Области на интерес</div>
+            <div class="v">{{INTEREST_AREAS_JOINED}}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="qr-block">
+        <img class="qr" src="{{QR_CODE_DATA_URI}}" alt="QR код за проверка">
+      </div>
+
+      <div class="legal">
+        Актуалният статус на вписването може да бъде проверен по всяко време на адрес {{VERIFY_URL}} или чрез QR кода по-горе.
+        Документът е генериран автоматично от информационната система на Регистъра за прозрачност и има удостоверителна сила съгласно чл. 9 от
+        Наредбата за общите изисквания към информационните системи, регистрите и електронните административни услуги.
+      </div>
+
+      <div class="issue-date-corner">
+        <div class="k">Дата на издаване</div>
+        <div class="v">{{ISSUE_DATE}}</div>
+      </div>
+  </div>
+</body>
+</html>

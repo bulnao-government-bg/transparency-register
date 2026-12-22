@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>bg.bulnao.trbg</groupId>
+        <artifactId>trbg-parent</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>trbg-m13-reporting</artifactId>
+    <packaging>jar</packaging>
+    <name>trbg-m13-reporting</name>
+    <description>
+        М13 – Отчетност, статистика и администриране. Нормативно основание:
+        чл. 19, ал. 2, чл. 13, ал. 4 ЗППИ; чл. 3 от Наредбата; чл. 42 НОИИСРЕАУ.
+
+        Служебен, изцяло справочен модул за ръководните длъжностни лица на СП —
+        не поддържа собствено копие на данните, изчислява отчетите при
+        поискване върху портовете на М01 (партиди), М03 (работен списък), М04
+        (срещи) и новата междуагрегатна справка на М12 (ReadJournal.
+        findByEventTypesAndOccurredAtBetween, чл. 19, ал. 2 ЗППИ: статистика
+        за годишния доклад на председателя на СП до Народното събрание).
+
+        Обхватът в тази версия е статистика и оперативен мониторинг на
+        сроковете; управлението на длъжностните лица/заповедите по чл. 3 от
+        Наредбата и административният изглед към интеграциите/опашките остават
+        бъдещо разширение (зависят от реален потребителски/ролеви модел в М08).
+    </description>
+
+    <dependencies>
+        <dependency>
+            <groupId>bg.bulnao.trbg</groupId>
+            <artifactId>trbg-kernel</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>bg.bulnao.trbg</groupId>
+            <artifactId>trbg-m01-registry-record</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>bg.bulnao.trbg</groupId>
+            <artifactId>trbg-m03-review</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>bg.bulnao.trbg</groupId>
+            <artifactId>trbg-m04-calendar</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>bg.bulnao.trbg</groupId>
+            <artifactId>trbg-m12-journal</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webmvc</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+</project>

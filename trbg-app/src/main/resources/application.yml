@@ -1,0 +1,254 @@
+spring:
+  application:
+    name: trbg-app
+
+  jackson:
+    # REST API-то е на Jackson 3 (Spring Boot 4) със старите настройки по подразбиране — редът на полетата и
+    # толерантността към липсващи стойности остават като досега за фронтендите и партньорите.
+    use-jackson2-defaults: true
+    # Таван на един JSON низ (прикачен файл в base64), както досега — Jackson 3 иначе допуска 100 MB.
+    factory:
+      constraints:
+        read:
+          max-string-length: 20000000
+
+  datasource:
+    # Локален PostgreSQL на хоста (не в Docker) — вижте docs/local-dev-setup.md.
+    # Стойностите идват от environment variables (DB_HOST/DB_PORT/DB_NAME/DB_USER/
+    # DB_PASSWORD), зададени през .env файл (docker run --env-file .env — виж
+    # scripts/pull-and-run.sh и .env.example). При липса на env var се ползва
+    # стойността след ":" по-долу (dev fallback), за да работи и директно
+    # `mvn spring-boot:run` без .env.
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:trbg}
+    username: ${DB_USER:trbg}
+    password: ${DB_PASSWORD:trbg}
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      # Схемата се управлява изцяло от Flyway (db/migration/* във всеки модул) —
+      # Hibernate само валидира съответствието, никога не генерира DDL сам.
+      ddl-auto: validate
+    properties:
+      hibernate:
+        format_sql: false
+
+  mail:
+    # SMTP relay за изходящи е-писма (М10). Ползва се само когато trbg.mail.enabled=true
+    # (иначе доставката минава през dev мока — само логва). Задайте MAIL_* env
+    # променливите на реалния деплой; виж docs/email-setup.md и .env.example.
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:25}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: ${MAIL_SMTP_AUTH:false}
+      mail.smtp.starttls.enable: ${MAIL_SMTP_STARTTLS:false}
+      mail.smtp.connectiontimeout: "10000"
+      mail.smtp.timeout: "10000"
+      mail.smtp.writetimeout: "10000"
+
+  flyway:
+    enabled: true
+    # locations по подразбиране = classpath:db/migration, което Spring Boot обединява
+    # автоматично от всички jar-ове на classpath-а (всеки модул носи собствените си
+    # V*__ скриптове, вижте docs/db-migrations.md за номерационната конвенция).
+
+server:
+  port: 8080
+  # Зад reverse proxy (nginx) — доверяваме се на X-Forwarded-* заглавията, за да
+  # виждаме реалния IP на клиента (одитен журнал, бъдещо IP-базирано ограничение),
+  # а не адреса на proxy-то. Прокси-то ТРЯБВА да презаписва тези заглавия от клиента.
+  forward-headers-strategy: framework
+  tomcat:
+    # Прикачените файлове към информационните страници (M06) и подаването на
+    # декларация (М02: до 5×10 MB допълнителни документи + подписани PDF-и) се
+    # качват като base64 в JSON тяло (до ~70 MB). max-swallow-size трябва да
+    # покрива това, за да не се къса връзката, когато заявка се отхвърли, преди
+    # тялото ѝ да е прочетено докрай (напр. недопустим формат → 400). Реалният
+    # reverse proxy на деплоймънта също трябва да позволи такова тяло (nginx:
+    # client_max_body_size 100m за /declaration).
+    max-swallow-size: 100MB
+
+trbg:
+  reconcile:
+    # Месечно автоматично равнение с външните регистри (М03, без преглед). Изключено по
+    # подразбиране — равнението се пуска ръчно с преглед (POST /api/v1/reconciliation/runs).
+    auto-enabled: ${TRBG_RECONCILE_AUTO_ENABLED:false}
+  jwt:
+    # HMAC ключ за издаване/валидиране на сесийните JWT токени (trbg-m08-identity.JwtService).
+    # ЗАДЪЛЖИТЕЛЕН — приложението отказва старт без него (или с празна стойност, старата dev
+    # стойност, или под 32 байта). Генериране: `openssl rand -base64 48`.
+    secret: ${TRBG_JWT_SECRET:}
+  web:
+    # Позволени origin-и за CORS (SecurityConfig). По подразбиране само локалните
+    # Vite dev сървъри (`mvn spring-boot:run` + `npm run dev`). Зад обратния прокси
+    # (срез 4b) всичко е same-origin → задайте TRBG_WEB_ALLOWED_ORIGINS= (празно).
+    # Текущ деплой (без прокси): TRBG_WEB_ALLOWED_ORIGINS=http://*:5173,http://*:5174,http://*:8081
+    allowed-origins: ${TRBG_WEB_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:5174}
+  internal:
+    # Споделена тайна между обратния прокси (nginx) и trbg-app — виж ADR-0003 (Q15),
+    # InternalGatewayFilter. Празна → филтърът е no-op (текущ деплой без прокси);
+    # зададена → /api/v1/partner/** иска X-Internal-Gateway, X-Client-* без тайната → 403.
+    gateway-secret: ${TRBG_INTERNAL_GATEWAY_SECRET:}
+  backoffice:
+    # true (реален деплой зад nginx с КЕП) → вътрешните роли НЕ влизат през eAuth,
+    # само с клиентски сертификат (CertAuthController). false (текущ деплой) → eAuth работи.
+    cert-only: ${TRBG_BACKOFFICE_CERT_ONLY:false}
+  break-glass:
+    # Авариен служебен достъп при недостъпна КЕП инфраструктура — виж docs/backoffice-cert-auth.md § 2.5.
+    # Празен token или admin-username → изключен. Приема се САМО от loopback.
+    token: ${TRBG_BREAK_GLASS_TOKEN:}
+    admin-username: ${TRBG_BREAK_GLASS_ADMIN_USERNAME:}
+    alert-to: ${TRBG_BREAK_GLASS_ALERT_TO:}
+  registry:
+    # 4-цифрен код по Единната бюджетна класификация (ЕБК) на администрацията —
+    # собственик на регистъра, използван като компонент "XXXX" при генериране на
+    # регистровия идентификатор (УРИ) по Приложение № 3 към НОИИСРЕАУ (виж
+    # RegistrationNumber.generate). Стойността по подразбиране (0500) е кодът на
+    # Сметната палата съгласно ЕБК номенклатурата на Министерството на финансите —
+    # задайте TRBG_REGISTRY_EBK_CODE, ако регистърът се стопанисва от друга
+    # администрация или официалният код бъде потвърден различен.
+    ebk-code: ${TRBG_REGISTRY_EBK_CODE:0500}
+  public:
+    # Origin-ът на публичния уеб интерфейс (trbg-web-public) — вгражда се в удостоверението
+    # (chl. 1, ал. 1, т. 1 от Наредбата) като QR код + текстов линк за проверка на вписването
+    # (.../registry/{регистрационен номер}). Реалният production домейн не е потвърден никъде
+    # в проекта към момента на писане (виж docs/CLAUDE_CODE_PROMPT-udostoverenie-predstavitel-
+    # na-interesi.md) — задайте TRBG_PUBLIC_BASE_URL, щом е известен.
+    base-url: ${TRBG_PUBLIC_BASE_URL:http://192.0.2.10:8080}
+  mail:
+    # true → реална SMTP доставка на изходящи е-писма (М10) — изисква и spring.mail.host
+    # + SMTP данни (виж spring.mail по-горе). false/липсва → dev мок (само логва).
+    # Виж docs/email-setup.md.
+    enabled: ${TRBG_MAIL_ENABLED:false}
+    # Подател — формат "Име <адрес>". Точният адрес се потвърждава от Сметната палата.
+    from: "${TRBG_MAIL_FROM:Регистър за прозрачност <delovodstvo@bulnao.government.bg>}"
+  eauth:
+    # Реален вход през еАвт 2.0 (SAML 2.0 SSO, виж EauthSamlConfig) — mock (по подразбиране) →
+    # dev JSON поток (AuthController/IdentityProviderPort), НЕ засегнат от нищо по-долу; saml →
+    # включва и браузърния SAML2 redirect поток паралелно (SecurityConfig.saml2Login). Собствен
+    # ключ, НЕ профилът `prod` — огледално на trbg.regix.mode.
+    mode: ${TRBG_EAUTH_MODE:mock}
+    # test/prod — кой от наборите долу захранва ЕДИНСТВЕНАТА RelyingPartyRegistration "eauth"
+    # (ACS адресът е фиксиран от регистрацията пред ДАЕУ за средата, виж заявлението за
+    # присъединяване — не могат две едновременни регистрации на един и същ ACS път).
+    environment: ${TRBG_EAUTH_ENVIRONMENT:test}
+    # Адресът в SPA-то (trbg-web-public), към който ACS хендлърът пренасочва браузъра след SAML
+    # login с ?code=<еднократен код>/?error=<съобщение> — виж EauthSamlAuthenticationSuccessHandler,
+    # EauthCallbackPage.jsx.
+    frontend-callback-url: ${TRBG_EAUTH_FRONTEND_CALLBACK_URL:http://localhost:5173/account/eauth-callback}
+    # SP entity id/Issuer — по подразбиране Spring Security го извежда от ACS адреса, ако е празно.
+    # Задайте регистрирания пред ДАЕУ metadata URL (виж заявлението), щом деплойментът е реален.
+    sp-entity-id: ${TRBG_EAUTH_SP_ENTITY_ID:}
+    test:
+      # https://eauth-test.egov.bg/tfauthbe/saml/metadata/idp — Spring Security сам вади SSO адреса
+      # и сертификата на IdP оттам (RelyingPartyRegistrations.fromMetadataLocation).
+      idp-metadata-url: ${TRBG_EAUTH_TEST_IDP_METADATA_URL:https://eauth-test.egov.bg/tfauthbe/saml/metadata/idp}
+      # OID-та от заявлението за присъединяване (Провайдър = ИС "Регистъра за прозрачност",
+      # Услуга = "Вписване на обстоятелства..."), тестова версия — ниво "ниско".
+      provider-oid: ${TRBG_EAUTH_TEST_PROVIDER_OID:2.16.100.1.1.208024.1.1}
+      service-oid: ${TRBG_EAUTH_TEST_SERVICE_OID:2.16.100.1.1.208024.1.1.1.1}
+      level-of-assurance: LOW
+      # Неподписан AuthnRequest е изрично позволен в тестова среда (виж SP Integration Guide т. 2) —
+      # без SP сертификат няма какво да се конфигурира тук за момента.
+      sign-authn-request: false
+      sp-signing-key-path: ${TRBG_EAUTH_TEST_SP_KEY_PATH:}
+      sp-signing-cert-path: ${TRBG_EAUTH_TEST_SP_CERT_PATH:}
+    prod:
+      # НЕВАЛИДИРАНО към момента на писане — нужно е потвърждение на точния IdP metadata адрес
+      # (продукционният еквивалент на tfauthbe/saml/metadata/idp) преди реален deploy.
+      idp-metadata-url: ${TRBG_EAUTH_PROD_IDP_METADATA_URL:}
+      provider-oid: ${TRBG_EAUTH_PROD_PROVIDER_OID:2.16.100.1.1.208024.1.1}
+      service-oid: ${TRBG_EAUTH_PROD_SERVICE_OID:2.16.100.1.1.208024.1.1.1.1}
+      level-of-assurance: HIGH
+      # Продукция изисква подписан AuthnRequest — SP сертификат все още няма; приложението
+      # отказва старт при trbg.eauth.mode=saml + environment=prod без тези два пътя (виж EauthSamlConfig).
+      sign-authn-request: true
+      sp-signing-key-path: ${TRBG_EAUTH_PROD_SP_KEY_PATH:}
+      sp-signing-cert-path: ${TRBG_EAUTH_PROD_SP_CERT_PATH:}
+  regix:
+    # Междурегистров обмен (М09) — виж docs/regix-integration.md, docs/regix-setup.md.
+    # mock (по подразбиране) → dev заглушки; test/prod → реални SOAP адаптери с
+    # клиентски сертификат (PKCS12 keystore). Собствен ключ, НЕ профилът `prod`.
+    mode: ${TRBG_REGIX_MODE:mock}
+    endpoint: ${TRBG_REGIX_ENDPOINT:}
+    keystore-path: ${TRBG_REGIX_KEYSTORE_PATH:}
+    keystore-password: ${TRBG_REGIX_KEYSTORE_PASSWORD:}
+    administration-oid: ${TRBG_REGIX_ADMINISTRATION_OID:2.16.100.1.1.208024.1.1}
+    administration-name: ${TRBG_REGIX_ADMINISTRATION_NAME:Сметна палата на Република България}
+    employee-identifier: ${TRBG_REGIX_EMPLOYEE_IDENTIFIER:}
+    employee-names: ${TRBG_REGIX_EMPLOYEE_NAMES:}
+    employee-position: ${TRBG_REGIX_EMPLOYEE_POSITION:}
+    responsible-person: ${TRBG_REGIX_RESPONSIBLE_PERSON:}
+    law-reason: ${TRBG_REGIX_LAW_REASON:чл. 12, ал. 2 от ЗППИ}
+    law-reason-reconcile: ${TRBG_REGIX_LAW_REASON_RECONCILE:чл. 5, ал. 9 и чл. 8, ал. 2 от Наредба № Н-1 от 8.07.2026 г.}
+    reconcile-delay-ms: ${TRBG_REGIX_RECONCILE_DELAY_MS:100}
+    # Пази суровия XML на заявка/отговор в regix_call_log (виж docs/regix-integration.md). В прод е true
+    # (docs/handover-tz.md, т. 5). XML-ът носи лични данни — ограничете достъпа до базата и архивите.
+    log-raw-xml: ${TRBG_REGIX_LOG_RAW_XML:false}
+    # ponytail: временен диагностичен байпас на ТР (GetActualState) в RegixCommercialRegisterAdapter —
+    # проверява дали тестовата среда на ТР е data-driven по UIC. Маха се след потвърждение от ИА ИЕУ.
+    skip-tr: ${TRBG_REGIX_SKIP_TR:false}
+    # false → ТР (GetActualStateV3) се пита само за нужните обстоятелства (FieldList=0007,00080,0010,
+    # 00110,00270,00273 — префиксно съвпадение). true → БЕЗ FieldList, ТР връща ВСИЧКИ обстоятелства (съдружници,
+    # залози и др. лични данни) — само за диагностика със log-raw-xml; четенето в кода не се променя.
+    tr-fetch-all-fields: ${TRBG_REGIX_TR_FETCH_ALL_FIELDS:false}
+    # Общ прекъсвач за ГРАО/чужденец проверките (autofill+блокировка в М01/М02 И служебното
+    # заличаване на починали в М03) — ЮЛ (ТР/БУЛСТАТ) не се управлява оттук.
+    natural-person-lookup-enabled: ${TRBG_REGIX_NATURAL_PERSON_LOOKUP_ENABLED:true}
+    # Е-мейл на администратор — известие при недостъпен RegiX по време на submit-time проверка
+    # (М02, блокира подаването). Празно = известието е изключено.
+    alert-to: ${TRBG_REGIX_ALERT_TO:}
+  review:
+    # Е-адрес за ескалация на заявление за заличаване, неразгледано от длъжностно лице в
+    # 7-дневния срок (М02, docs/deregistration.md). Празно = само вътрешната кутия на ADMINISTRATOR.
+    escalation-to: ${TRBG_REVIEW_ESCALATION_TO:}
+  signature:
+    # Само за dev/тест — пропуска ПРОВЕРКАТА дали ЕГН/ЛНЧ от сертификата на подписалия
+    # съвпада с декларатора (виж PadesSignatureValidationAdapter); крипто цялост, хеш на
+    # съдържанието и пълно покритие остават задължителни независимо от тази настройка.
+    # НИКОГА не задавайте TRBG_SIGNATURE_SKIP_EGN_CHECK=true в production.
+    skip-egn-check: ${TRBG_SIGNATURE_SKIP_EGN_CHECK:false}
+    # Дали КЕП е отменен (OCSP, резервно CRL). Включва се, когато сървърът има изходящ HTTP (порт 80) до
+    # доставчиците — виж docs/backoffice-cert-auth.md § 2.1. Без отговор от тях подаването се отказва.
+    # Важи и за служебния вход с КЕП (§ 2.2) — иска и обновен образ на шлюза.
+    # В production трябва да е true.
+    revocation-check: ${TRBG_SIGNATURE_REVOCATION_CHECK:false}
+
+springdoc:
+  # /v3/api-docs (+ /swagger-ui.html) — само за Strix API security сканиране на
+  # тестовата среда. По подразбиране изключен, за да не изтича API повърхността
+  # на продукционен деплой (един и същ jar за двете среди, виж trbg-app описанието).
+  # Включва се явно: TRBG_API_DOCS_ENABLED=true (само на теста).
+  # Само функциите за срещите: партньорско API (токен, срещи, връзка на среща към проект на акт) и публичен
+  # календар за срещи (списък по орган, детайл, верига, срещи по партида, номенклатури за кода на органа);
+  # останалото не се документира. Друг обхват (напр. цялото API за Strix): TRBG_API_DOCS_PATHS=/api/**
+  # (списък със запетаи).
+  paths-to-match: ${TRBG_API_DOCS_PATHS:/api/v1/partner/token,/api/v1/partner/meetings/**,/api/v1/partner/draft-acts/*/link-meeting,/api/v1/public/meetings/**,/api/v1/public/registry-entries/*/meetings,/api/v1/nomenclatures/**}
+  api-docs:
+    enabled: ${TRBG_API_DOCS_ENABLED:false}
+  swagger-ui:
+    enabled: ${TRBG_API_DOCS_ENABLED:false}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        # Spring Boot 4 ги включва сам; не ги ползваме, а /actuator/health е публичен.
+        enabled: false
+  health:
+    mail:
+      # MailHealthIndicator тества реална SMTP връзка дори когато trbg.mail.enabled=false
+      # (dev мок доставка, виж spring.mail/trbg.mail по-горе) — без реален SMTP сървър
+      # това винаги фейлва и дърпа целия /actuator/health в DOWN, без приложението
+      # реално да е нездраво.
+      enabled: false
+
+logging:
+  level:
+    bg.bulnao.trbg: INFO

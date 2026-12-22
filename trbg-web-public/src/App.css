@@ -1,0 +1,3219 @@
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+/* Иконите (Icon.jsx) носят размер/цвят като атрибути; тук само да не се свиват във flex. */
+.icon {
+  flex: none;
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--color-surface);
+  border-top: 3px solid var(--color-accent);
+  border-bottom: 1px solid var(--color-border);
+  padding: 0.85rem 2rem;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  text-decoration: none;
+  color: var(--color-text);
+}
+
+/* Логото не бива да сменя цвета си при hover (глобалното `a:hover`). */
+.brand:hover {
+  color: var(--color-text);
+}
+
+.brand-word {
+  font-family: var(--font-display);
+  /* Source Serif 4 включва bg-локализирани алтернативни форми (т като "m", в като "β"),
+     активирани от <html lang="bg">. Изглеждат непознато извън специализиран български
+     book-typesetting контекст (и не съвпадат с дизайнерската канава, чийто preview няма
+     lang="bg") — изключваме ги тук, без да пипаме самия lang атрибут (той е коректен за
+     достъпност/screen readers). */
+  font-feature-settings: "locl" 0;
+  font-weight: 700;
+  font-size: 1.28rem;
+  color: var(--color-primary-ink);
+  letter-spacing: -0.01em;
+}
+
+.brand-logo {
+  height: 40px;
+  width: auto;
+  flex: none;
+}
+
+.brand-eagle {
+  height: 44px;
+  width: auto;
+  flex: none;
+}
+
+/* Постоянна публична навигация (PublicNav в Layout.jsx) — услугите достъпни от всяка
+   страница + падащо „Информация". Под 760px колабира зад бутон „☰ Меню". */
+.public-nav {
+  display: flex;
+  align-items: center;
+}
+
+.public-nav-list {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex-wrap: wrap;
+}
+
+.public-nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  text-decoration: none;
+  color: var(--color-text);
+  font-size: 0.93rem;
+  font-weight: 600;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius);
+  border: none;
+  background: none;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.public-nav-link:hover {
+  color: var(--color-primary);
+  background: var(--color-bg-accent);
+}
+
+.public-nav-link.active {
+  color: var(--color-primary-ink);
+  background: var(--color-bg-accent);
+  box-shadow: inset 0 -2.5px 0 var(--color-accent);
+}
+
+.public-nav-link:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.public-nav-info {
+  position: relative;
+}
+
+.public-nav-dropdown {
+  display: none;
+  position: absolute;
+  top: calc(100% + 0.25rem);
+  right: 0;
+  z-index: 30;
+  min-width: 15rem;
+  flex-direction: column;
+  padding: 0.35rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-card);
+}
+
+.public-nav-info.open .public-nav-dropdown {
+  display: flex;
+}
+
+.public-nav-dropdown .public-nav-link {
+  white-space: nowrap;
+}
+
+.public-nav-dropdown .public-nav-link.active {
+  box-shadow: none;
+  background: var(--color-bg-accent);
+}
+
+.header-login {
+  background: var(--color-primary-ink);
+  color: #fff;
+  padding: 0.55rem 1.3rem;
+  border-radius: var(--radius);
+  text-decoration: none;
+  font-size: 0.93rem;
+  font-weight: 700;
+  margin-left: 0.5rem;
+}
+
+.header-login:hover {
+  background: var(--color-primary-dark);
+  color: #fff;
+}
+
+.header-login:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.public-nav-toggle {
+  display: none;
+  background: none;
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  font-weight: 700;
+  padding: 0.4rem 0.8rem;
+}
+
+@media (max-width: 960px) {
+  .public-nav {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .public-nav-toggle {
+    display: inline-block;
+    align-self: flex-start;
+  }
+  .public-nav-list {
+    display: none;
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.15rem;
+    margin-top: 0.6rem;
+  }
+  .public-nav-list.open {
+    display: flex;
+  }
+  .public-nav-info.open .public-nav-dropdown {
+    position: static;
+    border: none;
+    box-shadow: none;
+    padding: 0 0 0 0.75rem;
+  }
+  .header-login {
+    margin-left: 0;
+    margin-top: 0.4rem;
+    text-align: center;
+  }
+}
+
+.role-badge {
+  background: var(--color-bg-accent);
+  border-radius: 999px;
+  padding: 0.2rem 0.7rem;
+  font-size: 0.8rem;
+  color: var(--color-muted);
+}
+
+.app-main {
+  flex: 1;
+  max-width: 1150px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 2.5rem 2rem 3.5rem;
+}
+
+.app-footer {
+  text-align: center;
+  padding: 1rem;
+  color: var(--color-muted);
+  font-size: 0.85rem;
+}
+
+/* Публичен футър — рамкиран отгоре със златната линия на знака на Сметната палата
+   (същият жест като „стрелката" под символа в logo_cropBG.jpg). */
+.site-footer {
+  margin-top: auto;
+  border-top: 3px solid var(--color-accent);
+  background: var(--color-surface);
+  color: var(--color-muted);
+  font-size: 0.9rem;
+}
+
+.site-footer-inner {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 1.25rem 1.5rem;
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr 1.2fr;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.site-footer-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.site-footer-logo {
+  height: 44px;
+  width: auto;
+  flex: none;
+}
+
+.site-footer-name {
+  font-family: var(--font-display);
+  /* Source Serif 4 включва bg-локализирани алтернативни форми (т като "m", в като "β"),
+     активирани от <html lang="bg">. Изглеждат непознато извън специализиран български
+     book-typesetting контекст (и не съвпадат с дизайнерската канава, чийто preview няма
+     lang="bg") — изключваме ги тук, без да пипаме самия lang атрибут (той е коректен за
+     достъпност/screen readers). */
+  font-feature-settings: "locl" 0;
+  font-weight: 700;
+  color: var(--color-primary-ink);
+  font-size: 1rem;
+}
+
+.site-footer-copy {
+  margin-top: 0.25rem;
+}
+
+.site-footer-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.site-footer-col a,
+.site-footer-contacts a {
+  color: var(--color-primary);
+  text-decoration: none;
+}
+
+.site-footer-col a:hover,
+.site-footer-contacts a:hover {
+  text-decoration: underline;
+}
+
+.site-footer-heading {
+  font-weight: 700;
+  color: var(--color-text);
+  margin-bottom: 0.5rem;
+}
+
+.site-footer-contacts address {
+  font-style: normal;
+  line-height: 1.75;
+}
+
+@media (max-width: 960px) {
+  .site-footer-inner {
+    grid-template-columns: 1fr 1fr;
+    gap: 1.75rem;
+  }
+}
+
+@media (max-width: 560px) {
+  .site-footer-inner {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+}
+
+/* ── Мобилно (≤ 640px) ────────────────────────────────────────────────────────
+   32px странични отстъпи на .app-main + 32px на панелите изяждаха половината
+   ширина на телефона; двуколонният .field-grid оставяше полета по ~115px. */
+@media (max-width: 640px) {
+  .app-main {
+    padding: 1.5rem 1rem 2.5rem;
+  }
+
+  .panel {
+    padding: 1.25rem 1.1rem;
+  }
+
+  .hero {
+    padding: 1.5rem 1.25rem;
+  }
+
+  .field-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+h1 {
+  margin: 0 0 0.5rem;
+  font-family: var(--font-display);
+  /* Source Serif 4 включва bg-локализирани алтернативни форми (т като "m", в като "β"),
+     активирани от <html lang="bg">. Изглеждат непознато извън специализиран български
+     book-typesetting контекст (и не съвпадат с дизайнерската канава, чийто preview няма
+     lang="bg") — изключваме ги тук, без да пипаме самия lang атрибут (той е коректен за
+     достъпност/screen readers). */
+  font-feature-settings: "locl" 0;
+  font-weight: 700;
+  font-size: 2.05rem;
+  color: var(--color-primary-ink);
+  letter-spacing: -0.01em;
+}
+
+.lead {
+  color: var(--color-muted);
+  margin: 0 0 1.75rem;
+  max-width: 62ch;
+  line-height: 1.55;
+}
+
+/* Малка главна „вежда" над заглавие (по избор — виж канавата). */
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--color-accent-dark);
+  margin-bottom: 0.6rem;
+}
+
+/* Ред "описание вляво + primary действие вдясно" над таблица/списък — matching прототипа
+   (.toolbar), вместо описанието и бутона да стоят на отделни редове едно под друго. */
+.toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+/* Ред "търсене + filter select" в .toolbar (напр. DraftActsPage) — matching прототипа
+   (.filters), вместо search и select да стоят на отделни редове. */
+.filters {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  flex: 1;
+}
+
+/* Filter select-ът (напр. „Всички срещи") не яде ширина от търсенето. */
+.filters > select {
+  flex: none;
+}
+
+/* Табове (DraftActsPage — "Срещи"/"Проекти на актове") — matching прототипа. */
+.tabs {
+  display: flex;
+  gap: 0.3rem;
+  border-bottom: 1px solid var(--color-border);
+  margin-bottom: 1rem;
+}
+
+.tab-button {
+  background: none;
+  color: var(--color-muted);
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  padding: 0.6rem 0.9rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.tab-button:hover {
+  background: var(--color-bg-accent);
+  color: var(--color-text);
+}
+
+.tab-button.active {
+  color: var(--color-primary);
+  border-bottom-color: var(--color-primary);
+}
+
+.error {
+  color: var(--color-error);
+}
+
+.notice {
+  background: var(--color-success-bg);
+  border: 1px solid var(--color-success-bg);
+  color: var(--color-success);
+  border-radius: var(--radius);
+  padding: 0.75rem 1rem;
+}
+
+/* Цветни варианти на .notice (info/warn) — за банери, чиято семантика не е "успех"
+   (напр. срокове, известия за политика), вместо еднакъв зелен фон навсякъде. Огледално в
+   trbg-web-backoffice/src/App.css. */
+.notice-info {
+  background: var(--color-info-bg);
+  border-color: var(--color-info-bg);
+  color: var(--color-info);
+}
+
+.notice-warn {
+  background: var(--color-warning-bg);
+  border-color: var(--color-warning-bg);
+  color: var(--color-warning);
+}
+
+.search-form {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.search-form input {
+  flex: 1;
+  min-width: 220px;
+}
+
+/* NomenclatureSelect (напр. AREAOFINTEREST, 300+ дълги имена на институции) седи в
+   .search-form label — без min-width:0 flex item-ът label не се свива под съдържанието
+   си (select без wrap), а select сам не помага без ограничена ширина на родителя си. */
+.search-form label {
+  min-width: 0;
+}
+
+.search-form select {
+  max-width: 100%;
+}
+
+/* Search поле с лупа-иконка вътре в полето — точно като в кликаемия прототип
+   (obshta-vizia-oторizirani-potrebiteli.html, .search-wrap). Обвива живите list-filter
+   полета навсякъде в системата (Срещи, Проекти на актове, Потребители на институцията и
+   т.н.), не заменя .search-form (реалните submit форми с select/бутон отгоре остават
+   непроменени). Огледално в trbg-web-backoffice/src/App.css. */
+.search-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 320px;
+}
+
+.search-wrap input {
+  width: 100%;
+  padding-left: 2.25rem;
+}
+
+.search-wrap .ic {
+  position: absolute;
+  left: 0.7rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--color-muted);
+  font-size: 0.85rem;
+  pointer-events: none;
+}
+
+.stacked-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.stacked-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.9rem;
+  color: var(--color-muted);
+}
+
+/* Задължителните полета се отбелязват с червена звездичка пред етикета (бележка на БЦНП). Звездичката е
+   абсолютно позиционирана в лявото поле, за да не измести полето спрямо незадължителните. Полетата само
+   за четене (напр. ЕГН от еАвтентикацията) не се отбелязват — потребителят не ги попълва. */
+.stacked-form label:has(:is(input, select, textarea):required:not([readonly]))::before,
+.required-mark::before {
+  content: "*";
+  color: var(--color-error);
+  font-weight: 600;
+}
+
+.stacked-form label:has(:is(input, select, textarea):required:not([readonly]))::before {
+  position: absolute;
+  margin-left: -0.7em;
+}
+
+.stacked-form label.checkbox {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.stacked-form fieldset {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: 1rem;
+}
+
+.stacked-form legend {
+  padding: 0 0.4rem;
+  color: var(--color-muted);
+  font-size: 0.85rem;
+}
+
+.inline-fields,
+.attendee-row {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.inline-fields input,
+.attendee-row input {
+  flex: 1;
+  min-width: 140px;
+}
+
+/* Карта — обвивка за таблици/съдържание (сянка+radius), за визуален паритет с прототипа
+   (всяко съдържателно блокче седи в карта, не директно на страницата). Огледално в
+   trbg-web-backoffice/src/App.css. */
+.card {
+  position: relative;
+  background: var(--color-surface);
+  background-image: linear-gradient(to right, transparent calc(100% - 24px), var(--color-surface));
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  overflow-x: auto;
+  overflow-y: hidden;
+  margin: 1rem 0 1.5rem;
+}
+
+.results-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 1rem;
+}
+
+.card > .results-table {
+  margin-top: 0;
+}
+
+.results-table thead th {
+  text-align: left;
+  padding: 0.65rem 1rem;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--color-muted);
+  background: var(--color-bg-accent);
+  border-bottom: 1px solid var(--color-border);
+  white-space: nowrap;
+}
+
+.results-table tbody td {
+  text-align: left;
+  padding: 0.6rem 1rem;
+  border-bottom: 1px solid var(--color-border);
+  font-size: 0.9rem;
+  vertical-align: top;
+}
+
+/* Тесни колони, които не бива да се пренасят (№, дата, действия). */
+.results-table td.col-tight,
+.results-table th.col-tight {
+  white-space: nowrap;
+  width: 1%;
+}
+
+/* Дълъг текст в клетка (напр. „Представители на интереси", „Тема") — отрязан на 2 реда,
+   пълното съдържание в `title`, вместо да разлива реда на 4-5 реда височина. */
+.results-table td.clamp-2 {
+  max-width: 22rem;
+}
+
+.results-table td.clamp-2 > .clamp-2-inner {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.results-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* Непрочетено съобщение (InboxPage) — плътен текст + акцентна точка в първата колона,
+   вместо цветен фон на реда (по-дискретно, огледално на другите notice/badge акценти). */
+.notification-unread {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.notification-unread td:first-child {
+  color: var(--color-accent-dark);
+}
+
+/* Hover само на РЕАЛНО кликаеми редове (.clickable-row, вече дефиниран по-долу) — не на
+   всеки ред, за да не подвежда, че всичко е интерактивно (виж прототипа: `tr.clickable`). */
+
+.row-actions {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+/* На <td> `display:flex` изважда клетката от колонния модел на таблицата —
+   редовете спират да се изравняват. Връщаме я към table-cell и подреждаме
+   децата с margin вместо gap. */
+td.row-actions {
+  display: table-cell;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+td.row-actions > * + * {
+  margin-left: 0.4rem;
+}
+
+.row-actions button {
+  padding: 0.3rem 0.6rem;
+  font-size: 0.8rem;
+}
+
+.row-actions .link-button {
+  padding: 0;
+  font-size: inherit;
+}
+
+/* Формата за търсене („Справка в регистъра") — „Изчисти" стои до „Търси";
+   изравняваме шрифта и слагаме дъх между тях, за да не изглежда като
+   подхвърлена връзка, залепена за бутона. */
+.stacked-form .row-actions {
+  gap: 0.85rem;
+  margin-top: 0.25rem;
+}
+
+.stacked-form .row-actions .link-button {
+  font-size: 0.8rem;
+}
+
+/* Икона+tooltip за вторични действия в ред на таблица (Промяна на обстоятелства/Проекти на
+   актове/Прегледай и т.н.) — вместо няколко текстови линка един до друг, конкурентни на
+   основното "Преглед" действие. Native tooltip през атрибута title="…" на елемента.
+   Огледално в trbg-web-backoffice/src/App.css. */
+.icon-button-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius);
+  background: var(--color-bg-accent);
+  color: var(--color-primary);
+  text-decoration: none;
+  font-size: 1rem;
+  border: none;
+  cursor: pointer;
+  flex: none;
+}
+
+.icon-button-link:hover {
+  background: var(--color-border);
+}
+
+/* Малък "+ добави ред" бутон в repeatable форми (напр. DraftActRow, "Представители на
+   органите/интереси") — вторично действие спрямо основния submit бутон на формата, не
+   пълноразмерен собствен бутон. */
+.add-row-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: none;
+  border: 1px dashed var(--color-border);
+  color: var(--color-primary);
+  padding: 0.35rem 0.7rem;
+  font-size: 0.85rem;
+  border-radius: var(--radius);
+}
+
+.add-row-button:hover {
+  background: var(--color-bg-accent);
+  border-color: var(--color-primary);
+}
+
+.detail-list {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.4rem 1rem;
+  margin: 1.5rem 0;
+}
+
+.detail-list dt {
+  font-weight: 600;
+  color: var(--color-muted);
+}
+
+.detail-list dd {
+  margin: 0;
+}
+
+/* Карта-секция за детайлни екрани (напр. MeetingDetailPage) — заглавие + съдържание
+   (dl.detail-list или attendee-list) в собствена карта, вместо гола поредица от
+   dl/ul директно върху страницата. */
+.detail-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  padding: 1.25rem 1.5rem;
+  margin: 0 0 1.25rem;
+}
+
+.detail-card h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0 0 1.1rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--color-primary-ink);
+}
+
+.detail-card h2 .icon {
+  color: var(--color-accent-dark);
+}
+
+.detail-card .detail-list {
+  margin: 0;
+}
+
+.detail-card .row-actions {
+  margin-top: 1rem;
+}
+
+/* Регистрационният номер е ключовият идентификатор на партидата — визуално подсилен
+   (болднат, леко по-едър, tabular-nums за подравнени цифри), за да се откроява сред
+   останалите dt/dd редове вместо да изглежда като обикновен текст. */
+.reg-number {
+  font-weight: 700;
+  font-size: 1.05em;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.detail-card p.muted {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.9rem;
+}
+
+.attendee-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.attendee-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.7rem;
+  padding: 0.65rem 0.9rem;
+  background: var(--color-bg-accent);
+  border-radius: var(--radius);
+  font-size: 0.9rem;
+}
+
+.attendee-list .avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  border: 1px solid var(--color-accent-light);
+}
+
+.attendee-list .name {
+  font-weight: 600;
+}
+
+.attendee-list .sub {
+  color: var(--color-muted);
+  font-size: 0.85rem;
+}
+
+.action-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.action-card {
+  display: block;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  padding: 1.2rem;
+  text-decoration: none;
+  color: var(--color-text);
+  transition: box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.action-card:hover {
+  box-shadow: 0 6px 20px rgba(11, 53, 86, 0.12);
+  transform: translateY(-1px);
+}
+
+.action-card h2 {
+  margin-top: 0;
+  font-size: 1.05rem;
+  color: var(--color-primary);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.action-card .ic {
+  font-size: 1.15rem;
+}
+
+.open-data-page {
+  max-width: 68rem;
+  margin: 0 auto;
+}
+
+.dataset-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1.25rem;
+}
+
+.dataset-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  padding: 1.4rem;
+  transition: box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.dataset-card:hover {
+  box-shadow: 0 6px 20px rgba(11, 53, 86, 0.12);
+  transform: translateY(-1px);
+}
+
+.dataset-card h2 {
+  font-family: var(--font-display);
+  font-feature-settings: "locl" 0;
+  margin: 0;
+  font-size: 1.1rem;
+  color: var(--color-primary-ink);
+}
+
+.dataset-card p {
+  margin: 0;
+  color: var(--color-text);
+  line-height: 1.5;
+  flex: 1;
+}
+
+.dataset-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.82rem;
+  color: var(--color-muted);
+}
+
+.api-note {
+  margin-top: 2.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--color-border);
+  color: var(--color-muted);
+}
+
+.api-note h2 {
+  font-family: var(--font-display);
+  font-feature-settings: "locl" 0;
+  font-size: 1rem;
+  margin: 0 0 0.4rem;
+  color: var(--color-text);
+}
+
+.api-note code {
+  background: var(--color-bg-accent);
+  border: 1px solid var(--color-border);
+  padding: 0.1rem 0.4rem;
+  border-radius: 4px;
+  font-size: 0.9em;
+  color: var(--color-text);
+}
+
+.nomenclature-multiselect {
+  position: relative;
+}
+
+.nomenclature-multiselect input[type="text"] {
+  width: 100%;
+}
+
+/* Отворен на фокус списък (като .nomenclature-combobox) — overlay, за да не бута формата. */
+.nomenclature-multiselect .suggestion-list {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  box-shadow: var(--shadow-card);
+}
+
+.chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  list-style: none;
+  margin: 0 0 0.5rem;
+  padding: 0;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: var(--color-bg-accent);
+  border-radius: 999px;
+  padding: 0.25rem 0.5rem 0.25rem 0.75rem;
+  font-size: 0.85rem;
+}
+
+.chip button {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 1rem;
+  line-height: 1;
+  padding: 0;
+  color: var(--color-muted);
+}
+
+.suggestion-list {
+  list-style: none;
+  margin: 0.3rem 0 0;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  max-height: 220px;
+  overflow-y: auto;
+  background: var(--color-surface);
+}
+
+.suggestion-list li {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: none;
+  color: var(--color-text);
+  cursor: pointer;
+  padding: 0.4rem 0.6rem;
+  font-size: 0.9rem;
+}
+
+.suggestion-list li:hover,
+.suggestion-list li.active {
+  background: var(--color-bg-accent);
+}
+
+.suggestion-list .code {
+  color: var(--color-muted);
+  font-size: 0.8rem;
+}
+
+.repeatable-row {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: 0.6rem;
+}
+
+.repeatable-row input,
+.repeatable-row select {
+  flex: 1;
+  min-width: 140px;
+}
+
+/* Участник в среща: по две полета на ред, за да се четат подсказките. */
+.repeatable-row.attendee-row input {
+  flex: 1 1 calc(50% - 0.5rem);
+}
+
+.repeatable-row textarea {
+  flex: 2 1 260px;
+  min-width: 220px;
+  min-height: 4.5rem;
+}
+
+.repeatable-row .remove-row {
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+
+/* Групиране на PersonFields в два реда (Вид идентификатор+ЕГН/ЛНЧ/дата, после
+   Собствено/Презиме/Фамилия) вместо естествен flex-wrap по контейнерна ширина. */
+.person-fields-row {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.5rem;
+  width: 100%;
+}
+
+.person-fields-row > label {
+  flex: 1 1 160px;
+  min-width: 140px;
+}
+
+.repeatable-row .person-fields-row {
+  flex: 1 0 100%;
+  margin-bottom: 0;
+}
+
+.lookup-field {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.lookup-field input {
+  flex: 1;
+  min-width: 140px;
+}
+
+.lookup-button {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.lookup-hint {
+  font-size: 0.8rem;
+  margin-top: 0.2rem;
+}
+
+.lookup-hint-warn {
+  color: var(--color-warning, #b45309);
+}
+
+.lookup-hint-ok {
+  color: var(--color-success, #15803d);
+}
+
+/* "Проект на акт" ред (DraftActRow.jsx) — отделен от .repeatable-row оформлението, за да
+   подреди ясно вид/идентификатор на горен ред, линк+отваряне на среден ред, описание на
+   долен ред, вместо всичко в едно flex-wrap с непредвидим пренос. */
+.draft-act-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.draft-act-row-top {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+
+.draft-act-row-top > select,
+.draft-act-row-top > .draft-act-id {
+  flex: 1 1 200px;
+  min-width: 160px;
+}
+
+.draft-act-row-top > .remove-row {
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+
+.draft-act-link-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.draft-act-link-row > .draft-act-link {
+  flex: 1;
+  min-width: 0;
+}
+
+.open-link-button {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.draft-act-description {
+  width: 100%;
+  min-height: 4.5rem;
+}
+
+/* Заместник на текстовия hint "Заглавието е попълнено автоматично." — самите попълнени
+   полета се маркират в зелено, вместо отделен ред текст. */
+.field-ok {
+  border-color: var(--color-success, #15803d);
+  background-color: #f0fdf4;
+}
+
+.draft-act-row-ok {
+  border-color: var(--color-success, #15803d);
+}
+
+.rep-source-badge {
+  display: inline-block;
+  font-size: 0.75rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: var(--color-bg-accent);
+  color: var(--color-muted);
+  margin-bottom: 0.4rem;
+}
+
+.dataset-links {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+/* Вписване в регистъра — прогресивно разгъване / accordion (docs/UX-UI-audit-2026-08.md, Вариант В) */
+
+.reg-accordion {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.reg-acc-item {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  /* НЕ overflow:hidden — Easepick (DateInput.jsx) appende реалния popup веднага след
+     readonly тригър-инпута вътре в .reg-acc-body; overflow:hidden тук пак изрязваше
+     невидимо падащия календар, същия бъг като .date-field-trigger по-долу, само на едно
+     ниво по-нагоре (recurring — виж коментара там). Заоблянето на затворената глава по-долу
+     компенсира визуално вместо overflow:hidden. */
+}
+
+.reg-acc-item.complete:not(.open) .reg-acc-head {
+  background: var(--color-bg-accent);
+  border-radius: var(--radius);
+}
+
+.reg-acc-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.9rem 1.1rem;
+  border: none;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.reg-acc-num {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--color-muted);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.reg-acc-item.complete .reg-acc-num {
+  background: var(--color-success);
+}
+
+.reg-acc-item.open .reg-acc-num {
+  background: var(--color-primary);
+}
+
+.reg-acc-title {
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.reg-acc-summary {
+  margin-left: auto;
+  font-size: 0.8rem;
+  color: var(--color-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reg-acc-chevron {
+  flex: none;
+  font-size: 0.75rem;
+  color: var(--color-muted);
+  transition: transform 0.15s;
+}
+
+.reg-acc-item.open .reg-acc-chevron {
+  transform: rotate(180deg);
+}
+
+.reg-acc-body {
+  padding: 0 1.1rem 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  border-top: 1px solid var(--color-border);
+  padding-top: 1rem;
+}
+
+/* Раздел с невалидни данни (server-side validation, виж goToFieldError в
+   SelfRegistrationPage.jsx) — червена рамка + "!" значка до заглавието на раздела (к2). */
+.reg-acc-item.has-error {
+  border-color: var(--color-error);
+}
+
+.reg-acc-error-badge {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--color-error);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Кликаем списък от field-грешки под формуляра — при клик отваря/скролва до раздела (к2). */
+.error-list-items {
+  list-style: none;
+  margin: 0.3rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.error-list-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--color-error);
+  border-radius: var(--radius);
+  background: #fef2f2;
+  color: var(--color-error);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.error-list-item:hover {
+  background: #fee2e2;
+}
+
+.error-badge {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--color-error);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Споделени компонентни класове (badge/deadline-chip) — огледални в
+   trbg-web-backoffice/src/App.css, за да носят двете приложения еднакъв визуален
+   речник за статус/срок, независимо че всяко приложение си остава отделен deployment. */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 0.3rem 0.75rem;
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+}
+
+/* Обновен дизайн — статусна точка пред текста (цветът наследява от вариантния клас). */
+.badge::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: none;
+}
+
+.badge-success {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+.badge-error {
+  background: var(--color-error-bg);
+  color: var(--color-error);
+}
+
+.badge-warning {
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+}
+
+.badge-info {
+  background: var(--color-info-bg);
+  color: var(--color-info);
+}
+
+.badge-neutral {
+  background: var(--color-bg-accent);
+  color: var(--color-muted);
+}
+
+/* За съдържание, което може да е дълго (напр. наименование на обвързан проект на акт в
+   таблицата със срещи) — пренася на нов ред вместо да разтяга колоната/таблицата хоризонтално. */
+.badge-wrap {
+  white-space: normal;
+  text-align: left;
+}
+
+/* Колона „Обвързан акт" в таблицата със срещи — компактен статус-бадж + името на акта
+   отдолу, отрязано до 2 реда (пълното е в `title`), вместо баджът да обвива 6 реда текст. */
+.linked-act-cell {
+  max-width: 20rem;
+}
+
+.linked-act-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-top: 0.35rem;
+  font-size: 0.82rem;
+  line-height: 1.35;
+  color: var(--color-muted);
+}
+
+.deadline-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0.2rem 0.65rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+  white-space: nowrap;
+}
+
+.deadline-chip.ok {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+.deadline-chip.overdue {
+  background: var(--color-error-bg);
+  color: var(--color-error);
+}
+
+.clickable-row {
+  cursor: pointer;
+}
+
+.clickable-row:hover {
+  background: var(--color-bg-accent);
+}
+
+.clickable-row:focus-visible {
+  outline: 2px solid var(--color-info);
+  outline-offset: -2px;
+}
+
+.skip-link {
+  position: absolute;
+  top: -3rem;
+  left: 0.5rem;
+  z-index: 100;
+  padding: 0.5rem 1rem;
+  background: var(--color-info);
+  color: #fff;
+  border-radius: var(--radius);
+}
+
+.skip-link:focus {
+  top: 0.5rem;
+}
+
+/* Едно визуално поле за дата (DateInput.jsx) — маскиран текст + компактна икона-тригер за
+   Easepick, споени в общ бордиран контейнер, вместо две пълноразмерни отделни полета
+   (UX преглед, бъг 1.2). Огледално в trbg-web-backoffice/src/App.css. */
+.date-field {
+  display: inline-flex;
+  align-items: stretch;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  width: fit-content;
+  min-width: 220px;
+}
+
+/* Директен child селектор (не ":first-child" descendant) — иначе неволно засяга и
+   скрития readOnly calendar-trigger input, вложен по-дълбоко в .date-field-trigger, който
+   също технически е "input[type=text]:first-child" на своя родител. Разду UX-бъг: тригър
+   input-ът наследяваше min-width:130px и преливаше извън видимата 2.4rem икона. */
+.date-field > input[type="text"] {
+  border: none;
+  border-radius: var(--radius) 0 0 var(--radius);
+  min-width: 130px;
+}
+
+.date-field > input[type="text"]:focus {
+  outline: 2px solid var(--color-info);
+  outline-offset: -2px;
+}
+
+.date-field-trigger {
+  position: relative;
+  flex: none;
+  width: 2.4rem;
+  border-left: 1px solid var(--color-border);
+  background: var(--color-bg-accent);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  /* Easepick appende реалния si dropdown точно в този елемент (виж DateInput.jsx) — НЕ бива
+     да носи overflow:hidden/clip, иначе календарният панел се реже невидимо (изглежда сякаш
+     "не работи" — реално се отваряше, само беше физически изрязан от родителя). */
+}
+
+.date-field-trigger input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: transparent;
+  caret-color: transparent;
+  cursor: pointer;
+  padding: 0;
+  text-align: center;
+}
+
+.date-field-trigger-icon {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  font-size: 0.95rem;
+}
+
+.mono {
+  font-variant-numeric: tabular-nums;
+}
+
+.muted {
+  color: var(--color-muted);
+}
+
+/* Частично маскирано ЕГН/ЛНЧ (MaskedIdentifier.jsx) — огледално в
+   trbg-web-backoffice/src/App.css. */
+.masked-identifier {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.reveal-button {
+  background: none;
+  color: var(--color-primary);
+  border: none;
+  padding: 0;
+  font-size: 0.78rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Предложени връзки среща↔проект на акт (DraftActsPage.jsx) — огледално в
+   trbg-web-backoffice, ако някога потрябва там. */
+.suggestion-list-block {
+  list-style: none;
+  margin: 0 0 1.5rem;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.suggestion-block-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--color-warning-bg);
+  background: var(--color-warning-bg);
+  border-radius: var(--radius);
+  font-size: 0.9rem;
+}
+
+.chain-list {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.chain-item {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: 0.8rem 1rem;
+  background: var(--color-surface);
+}
+
+.chain-item .t {
+  font-weight: 600;
+}
+
+.chain-item .s {
+  color: var(--color-muted);
+  font-size: 0.85rem;
+  margin: 0.2rem 0 0.5rem;
+}
+
+/* ================================================================
+   Служебен shell (автентикирани /account/** страници) — sidebar навигация + topbar,
+   вместо плосък хоризонтален nav. Публичните, неавтентикирани страници продължават да
+   ползват .app-shell (прост header, виж Layout.jsx). Огледално в
+   trbg-web-backoffice/src/App.css — всяко приложение пази собствения си --color-primary-dark
+   (реално изследван бранд цвят), но структурата на shell-а е еднаква между двете.
+   ================================================================ */
+.app-shell-service {
+  display: flex;
+  min-height: 100vh;
+}
+
+.app-shell-service .sidebar {
+  width: 252px;
+  flex: 0 0 252px;
+  background: var(--color-primary-dark);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  padding: 1.1rem 0;
+}
+
+.app-shell-service .sidebar .brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0 1.2rem 1rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  margin-bottom: 0.5rem;
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: #fff;
+  text-decoration: none;
+}
+
+.app-shell-service .sidebar .brand-logo {
+  height: 34px;
+  width: auto;
+  flex: none;
+  background: #fff;
+  border-radius: var(--radius);
+  padding: 3px 6px;
+}
+
+.side-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.5rem 0.6rem;
+  flex: 1;
+}
+
+.side-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: var(--radius);
+  color: #dbe6f0;
+  text-decoration: none;
+  font-size: 0.92rem;
+}
+
+.side-nav-item:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.side-nav-item.active {
+  background: #fff;
+  color: var(--color-primary-dark);
+  font-weight: 600;
+}
+
+.side-nav-item .ic {
+  width: 18px;
+  text-align: center;
+  flex: none;
+}
+
+/* Брояч на непрочетени съобщения (М10) — балонче вдясно в реда на навигацията. */
+.side-nav-badge {
+  margin-left: auto;
+  flex: none;
+  min-width: 1.25rem;
+  padding: 0 0.35rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-error);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.25rem;
+  text-align: center;
+}
+
+.side-nav-item.active .side-nav-badge {
+  background: var(--color-primary-dark);
+}
+
+.sidebar-foot {
+  padding: 0.8rem 1.2rem 0.2rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 0.72rem;
+  color: #a9c2d8;
+}
+
+.main-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+  padding: 0.9rem 1.5rem;
+  flex-wrap: wrap;
+}
+
+/* Заглавие+подзаглавие на текущата страница (usePageHeader) — matching прототипа, където
+   h1/subtitle стоят в topbar-а, не вътре в самото съдържание на страницата. */
+.topbar-title {
+  min-width: 0;
+  flex: 1 1 20rem;
+}
+
+.topbar-title h1 {
+  margin: 0;
+  font-size: 1.15rem;
+  line-height: 1.3;
+}
+
+/* Подзаглавието често е цяло изречение с цитат на разпоредба — режем го на 2 реда в
+   topbar-а (пълният текст остава в `title`), за да не бута „who"/Изход надолу върху
+   съдържанието на средни ширини. */
+.topbar-subtitle {
+  margin: 0.15rem 0 0;
+  font-size: 0.82rem;
+  color: var(--color-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Обвивка за "who" + Изход бутона вдясно на topbar-а — с 3 отделни flex деца и
+   justify-content:space-between (topbar-title / who / бутон), who увисваше по средата на
+   останалото пространство вместо да е слепено с Изход. Тук са само 2 деца (title + този
+   wrapper), затова двете реално се подравняват в двата края. */
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin-left: auto;
+}
+
+.topbar .who {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.topbar .av {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+  font-weight: 700;
+  flex: none;
+}
+
+.topbar .who-name {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.topbar .who-role {
+  font-size: 0.78rem;
+  color: var(--color-muted);
+}
+
+/* Институцията на текущия потребител (INSTITUTION_ADMIN/CALENDAR_USER) под
+   ролята в topbar-а — само когато сесията носи authorityBodyCode (виж TopBar
+   в Layout.jsx). */
+.topbar .who-institution {
+  font-size: 0.72rem;
+  color: var(--color-muted);
+}
+
+.sidebar-toggle {
+  display: none;
+  background: none;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: var(--radius);
+  padding: 0.4rem 0.8rem;
+  font-weight: 700;
+  margin-left: auto;
+}
+
+@media (max-width: 860px) {
+  .app-shell-service {
+    flex-direction: column;
+  }
+  .app-shell-service .sidebar {
+    width: 100%;
+    flex: none;
+    flex-direction: row;
+    align-items: center;
+    padding: 0.6rem 1rem;
+  }
+  .app-shell-service .sidebar .brand {
+    border-bottom: none;
+    margin-bottom: 0;
+    padding: 0 0.8rem 0 0;
+  }
+  .sidebar-toggle {
+    display: inline-block;
+  }
+  .side-nav {
+    display: none;
+    width: 100%;
+    flex-direction: column;
+    margin-top: 0.6rem;
+  }
+  .side-nav.open {
+    display: flex;
+  }
+  .sidebar-foot {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   Drawer / picker модал / toast — за "Обвързване на срещи с проекти на
+   актове" (chл. 11 от Наредбата), matching prototip-obvarzvane-sreshti-
+   aktove.html: клик на ред отваря плъзгащ се панел вдясно (detайл), вместо
+   отделна страница; свързването минава през модал с чеклист и търсене
+   (няколко записа наведнъж, едно потвърждение), не еднократен inline избор.
+   ========================================================================== */
+
+.field-grid {
+  display: grid;
+  /* minmax(0, 1fr), не голо 1fr — иначе съдържание с голям min-content (напр. select с
+     дълга опция, "Комисия за разкриване на документите и за обявяване на принадлежност…"
+     от AREAOFINTEREST) разтяга трака и панела извън екрана хоризонтално. */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.75rem 1rem;
+  margin-bottom: 1.1rem;
+}
+
+.field-grid.full {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.field-grid select,
+.field-grid input {
+  width: 100%;
+  min-width: 0;
+}
+
+.field-grid .field.full {
+  grid-column: 1 / -1;
+}
+
+.field .k {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--color-muted);
+  margin-bottom: 0.2rem;
+}
+
+.field .v {
+  font-size: 0.9rem;
+}
+
+.subhead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 1.4rem 0 0.6rem;
+}
+
+.subhead h3 {
+  font-size: 0.82rem;
+  margin: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--color-primary);
+}
+
+.link-card {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: 0.7rem 0.85rem;
+  margin-bottom: 0.5rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  background: var(--color-bg-accent);
+}
+
+.link-card .t {
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.link-card .s {
+  font-size: 0.78rem;
+  color: var(--color-muted);
+  margin-top: 0.15rem;
+}
+
+.empty-note {
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius);
+  padding: 1rem;
+  text-align: center;
+  color: var(--color-muted);
+  font-size: 0.85rem;
+}
+
+/* Верига от срещи (законодателен отпечатък на проект на акт) — вертикална
+   времева линия, по-подходяща за проследяване на последователност от карти. */
+.chain {
+  position: relative;
+  padding-left: 1.6rem;
+}
+
+.chain::before {
+  content: "";
+  position: absolute;
+  left: 0.55rem;
+  top: 0.4rem;
+  bottom: 0.4rem;
+  width: 2px;
+  background: var(--color-border);
+}
+
+.chain-node {
+  position: relative;
+  padding-bottom: 1.1rem;
+}
+
+.chain-node:last-child {
+  padding-bottom: 0;
+}
+
+.chain-node::before {
+  content: "";
+  position: absolute;
+  left: -1.6rem;
+  top: 0.25rem;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+  background: var(--color-primary);
+  border: 2px solid var(--color-surface);
+  box-shadow: 0 0 0 2px var(--color-primary);
+}
+
+.chain-timeline-card {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: 0.75rem 0.9rem;
+  background: var(--color-surface);
+}
+
+.chain-timeline-card .top {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.6rem;
+  align-items: flex-start;
+}
+
+.chain-timeline-card .num {
+  font-weight: 700;
+  font-size: 0.88rem;
+  color: var(--color-primary);
+}
+
+.chain-timeline-card .date {
+  font-size: 0.76rem;
+  color: var(--color-muted);
+}
+
+.chain-timeline-card .people {
+  margin-top: 0.4rem;
+  font-size: 0.8rem;
+  color: var(--color-muted);
+}
+
+.chain-timeline-card .topic {
+  margin-top: 0.3rem;
+  font-size: 0.85rem;
+}
+
+/* Модал за свързване — чеклист с търсене, множествен избор, едно потвърждение. */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(11, 20, 29, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 60;
+  padding: 1.25rem;
+}
+
+.modal {
+  width: min(680px, 100%);
+  max-height: 88vh;
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.28);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.modal-wide {
+  width: min(860px, 100%);
+}
+
+.modal-act-header {
+  margin-bottom: 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.modal-head {
+  padding: 1.1rem 1.3rem;
+  border-bottom: 1px solid var(--color-border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.modal-head h2 {
+  font-size: 1rem;
+  margin: 0;
+}
+
+.modal-head .sub {
+  font-size: 0.8rem;
+  color: var(--color-muted);
+  margin-top: 0.25rem;
+}
+
+.modal-body {
+  padding: 1.1rem 1.3rem;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.modal-foot {
+  padding: 0.9rem 1.3rem;
+  border-top: 1px solid var(--color-border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.modal-foot-hint {
+  font-size: 0.78rem;
+  color: var(--color-muted);
+}
+
+.modal-foot-actions {
+  display: flex;
+  gap: 0.6rem;
+}
+
+.pick-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.7rem 0.4rem;
+  border-bottom: 1px solid var(--color-border);
+  cursor: pointer;
+}
+
+.pick-row:last-child {
+  border-bottom: none;
+}
+
+.pick-row input[type="checkbox"] {
+  margin-top: 0.2rem;
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--color-primary);
+}
+
+.pick-row .t {
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.pick-row .s {
+  font-size: 0.8rem;
+  color: var(--color-muted);
+  margin-top: 0.15rem;
+}
+
+.pick-row.selected {
+  background: var(--color-bg-accent);
+  border-radius: var(--radius);
+}
+
+.toast-wrap {
+  position: fixed;
+  bottom: 1.5rem;
+  right: 1.5rem;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.toast {
+  background: var(--color-primary);
+  color: #fff;
+  padding: 0.8rem 1.1rem;
+  border-radius: var(--radius);
+  font-size: 0.85rem;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 260px;
+  animation: toastin 0.18s ease;
+}
+
+.toast.ok {
+  background: var(--color-success);
+}
+
+@keyframes toastin {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.chip {
+  display: inline-block;
+  background: var(--color-bg-accent);
+  color: var(--color-primary);
+  font-size: 0.78rem;
+  padding: 0.2rem 0.7rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-accent-light);
+}
+
+.hero {
+  background: linear-gradient(135deg, var(--color-primary-ink), var(--color-primary));
+  color: #fff;
+  border-radius: var(--radius-lg);
+  padding: 2rem 1.75rem;
+  margin: 1rem 0 1.5rem;
+  position: relative;
+  overflow: hidden;
+  box-shadow: var(--shadow-card);
+}
+
+.hero-eagle {
+  position: absolute;
+  right: 1.75rem;
+  top: 50%;
+  transform: translateY(-60%);
+  display: grid;
+  place-items: center;
+  width: 120px;
+  height: 120px;
+  pointer-events: none;
+}
+
+.hero-eagle img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+@media (max-width: 900px) {
+  .hero-eagle {
+    display: none;
+  }
+}
+
+.hero-title {
+  font-family: var(--font-display);
+  /* Source Serif 4 включва bg-локализирани алтернативни форми (т като "m", в като "β"),
+     активирани от <html lang="bg">. Изглеждат непознато извън специализиран български
+     book-typesetting контекст (и не съвпадат с дизайнерската канава, чийто preview няма
+     lang="bg") — изключваме ги тук, без да пипаме самия lang атрибут (той е коректен за
+     достъпност/screen readers). */
+  font-feature-settings: "locl" 0;
+  font-weight: 700;
+  font-size: 1.85rem;
+  letter-spacing: -0.01em;
+  color: #fff;
+  margin: 0 0 1rem;
+  position: relative;
+  z-index: 1;
+}
+
+.hero-search {
+  position: relative;
+  z-index: 1;
+  max-width: 640px;
+  margin: 0;
+}
+
+.hero-search button {
+  background: var(--color-accent);
+  color: #2a1f04;
+}
+
+.hero-search button:hover {
+  background: var(--color-accent-dark);
+}
+
+.hub-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.hub-card {
+  display: block;
+  border-radius: var(--radius-lg);
+  padding: 1.1rem 1.25rem;
+  text-decoration: none;
+  box-shadow: var(--shadow-card);
+  transition: box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.hub-card:hover,
+.hub-card:focus-visible {
+  box-shadow: 0 6px 20px rgba(11, 53, 86, 0.12);
+  transform: translateY(-1px);
+}
+
+.hub-card:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.hub-card-title {
+  font-weight: 700;
+  font-size: 1rem;
+  margin-bottom: 0.3rem;
+}
+
+.hub-card-sub {
+  font-size: 0.82rem;
+}
+
+.hub-card-navy {
+  background: var(--color-primary);
+  color: #fff;
+}
+
+.hub-card-navy .hub-card-sub {
+  /* #c9e0f5 вместо --color-accent-light (#a2c9e9) — 4.32:1 на #235789 не стига WCAG
+     AA (4.5:1) за нормален текст; #c9e0f5 дава 5.53:1. */
+  color: #c9e0f5;
+}
+
+.hub-card-light {
+  background: var(--color-bg-accent);
+  color: var(--color-primary);
+  border: 1px solid var(--color-accent-light);
+}
+
+.hub-card-light .hub-card-sub {
+  color: var(--color-muted);
+}
+
+.hub-card-gold {
+  background: var(--color-accent);
+  color: #2a1f04;
+}
+
+.hub-card-gold .hub-card-sub {
+  /* 4.03:1 на #dda01d не стига WCAG AA (4.5:1) за нормален текст; #4a3606 дава 5.01:1. */
+  color: #4a3606;
+}
+
+/* Глобалното `a:hover` (index.css) има по-висока специфичност от `.hub-card-*` и
+   обръщаше цвета на заглавието при посочване (тъмен текст върху тъмен фон) —
+   пре-задаваме цвета на всеки вариант и за :hover. */
+.hub-card-navy:hover {
+  color: #fff;
+}
+
+.hub-card-light:hover {
+  color: var(--color-primary);
+}
+
+.hub-card-gold:hover {
+  color: #2a1f04;
+}
+
+/* Обновен дизайн — заглавната лента на детайла е navy градиент (жестът от hero-то),
+   с копи-бутон за идентификатора и статус-badge. */
+.detail-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  flex-wrap: wrap;
+  background: linear-gradient(135deg, var(--color-primary-ink), var(--color-primary));
+  color: #fff;
+  border-radius: var(--radius-lg);
+  padding: 1.75rem 2rem;
+  margin: 0 0 1.75rem;
+  box-shadow: var(--shadow-card);
+}
+
+.detail-head h1 {
+  margin: 0 0 0.5rem;
+  font-family: var(--font-display);
+  /* Source Serif 4 включва bg-локализирани алтернативни форми (т като "m", в като "β"),
+     активирани от <html lang="bg">. Изглеждат непознато извън специализиран български
+     book-typesetting контекст (и не съвпадат с дизайнерската канава, чийто preview няма
+     lang="bg") — изключваме ги тук, без да пипаме самия lang атрибут (той е коректен за
+     достъпност/screen readers). */
+  font-feature-settings: "locl" 0;
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: #fff;
+}
+
+.detail-regnum-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.detail-regnum {
+  font-family: monospace;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 0.88rem;
+  letter-spacing: 0.02em;
+}
+
+.copy-btn {
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  padding: 0.2rem 0.55rem;
+  border-radius: var(--radius);
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.copy-btn:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr;
+  gap: 1.25rem;
+}
+
+@media (max-width: 800px) {
+  .detail-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.registry-detail-card {
+  padding: 1.25rem 1.5rem;
+}
+
+.registry-detail-card h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-primary);
+  margin: 0 0 1rem;
+}
+
+.registry-detail-card h2 .icon {
+  color: var(--color-accent-dark);
+}
+
+.detail-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.4rem 0;
+  border-bottom: 1px dashed var(--color-border);
+  font-size: 0.9rem;
+}
+
+.detail-row:last-child {
+  border-bottom: none;
+}
+
+.detail-row .k {
+  color: var(--color-muted);
+}
+
+.detail-row .v {
+  font-weight: 600;
+  text-align: right;
+}
+
+.timeline {
+  position: relative;
+  padding-left: 1.9rem;
+}
+
+.timeline::before {
+  content: "";
+  position: absolute;
+  left: 0.82rem;
+  top: 0.3rem;
+  bottom: 0.3rem;
+  width: 2px;
+  background: var(--color-border);
+}
+
+.timeline-item {
+  position: relative;
+  padding-bottom: 1.1rem;
+  font-size: 0.88rem;
+}
+
+.timeline-item:last-child {
+  padding-bottom: 0;
+}
+
+/* Иконка на събитието вместо гола точка (виж HISTORY_EVENT_META). */
+.timeline-icon {
+  position: absolute;
+  left: -1.9rem;
+  top: -0.15rem;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--color-bg-accent);
+  color: var(--color-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--color-surface);
+  box-shadow: 0 0 0 1px var(--color-border);
+}
+
+.timeline-date {
+  color: var(--color-muted);
+  font-size: 0.74rem;
+  margin-bottom: 0.1rem;
+}
+
+.timeline-title {
+  font-weight: 600;
+}
+
+.detail-meeting {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem 0.6rem;
+  margin: 0 -0.4rem;
+  border-radius: var(--radius);
+  font-size: 0.87rem;
+  cursor: pointer;
+}
+
+.detail-meeting:hover {
+  background: var(--color-bg-accent);
+}
+
+.detail-meeting:focus-visible {
+  outline: 2px solid var(--color-info);
+  outline-offset: -2px;
+}
+
+.detail-meeting .m-topic {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-weight: 600;
+}
+
+.detail-meeting .m-date {
+  color: var(--color-muted);
+  white-space: nowrap;
+  font-size: 0.82rem;
+}
+
+/* Тясна „закачена" бележка до ключа в списък (напр. „дата на вписване"). */
+.fixed-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  background: var(--color-success-bg);
+  color: var(--color-success);
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 0.12rem 0.55rem;
+  border-radius: var(--radius-pill);
+  margin-left: 0.5rem;
+  vertical-align: middle;
+}
+
+/* Breadcrumb — обратна навигация към родителския екран. */
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+  color: var(--color-muted);
+  margin: 0 0 1.25rem;
+}
+
+.breadcrumb a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+/* --- Информационни страници (ContentPage.jsx) ---------------------------------
+   Заглавието носи златна линия отляво — същият жест като горната линия на футъра
+   и „стрелката" под знака на Сметната палата. Контейнерът заема почти цялата
+   ширина на съдържанието (68rem); свободният текст (p/ul/ol) си остава на четим
+   ред (~54rem), за да не става стена, а заглавията и таблиците ползват цялата
+   ширина. */
+.content-page {
+  max-width: 68rem;
+  margin: 0 auto;
+}
+
+.content-page-head {
+  border-left: 4px solid var(--color-accent);
+  padding-left: 1rem;
+  margin-bottom: 2rem;
+}
+
+.content-page-head h1 {
+  margin: 0;
+}
+
+.content-page-meta {
+  margin: 0.4rem 0 0;
+  color: var(--color-muted);
+  font-size: 0.85rem;
+}
+
+.content-body {
+  line-height: 1.7;
+}
+
+.content-body > :first-child {
+  margin-top: 0;
+}
+
+/* Свободният текст остава на четим ред; заглавия, таблици и цитати ползват цялата
+   ширина на по-широкия контейнер. */
+.content-body > p,
+.content-body > ul,
+.content-body > ol {
+  max-width: 54rem;
+}
+
+.content-body h2 {
+  color: var(--color-primary);
+  font-size: 1.25rem;
+  margin: 2rem 0 0.6rem;
+}
+
+.content-body h3 {
+  color: var(--color-primary-dark);
+  font-size: 1.05rem;
+  margin: 1.5rem 0 0.4rem;
+}
+
+.content-body p {
+  margin: 0 0 1rem;
+}
+
+.content-body ul,
+.content-body ol {
+  margin: 0 0 1rem;
+  padding-left: 1.4rem;
+}
+
+.content-body li {
+  margin: 0.3rem 0;
+}
+
+.content-body a {
+  color: var(--color-primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.content-body table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 0 0 1.25rem;
+  font-size: 0.92rem;
+}
+
+.content-body th,
+.content-body td {
+  border: 1px solid var(--color-border);
+  padding: 0.5rem 0.7rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+.content-body th {
+  background: var(--color-bg-accent);
+  font-weight: 700;
+}
+
+.content-body code {
+  background: var(--color-bg-accent);
+  padding: 0.1rem 0.35rem;
+  border-radius: 4px;
+  font-size: 0.9em;
+}
+
+.content-body blockquote {
+  margin: 0 0 1rem;
+  padding-left: 1rem;
+  border-left: 3px solid var(--color-border);
+  color: var(--color-muted);
+}
+
+.content-page-back {
+  margin-top: 2.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--color-border);
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   Обновен дизайн на публичните екрани (01.09.2026) — споделен визуален речник.
+   Стойностите са от одобрената дизайнерска канава. Синхронизирай новите токени
+   (не тези класове) в trbg-web-backoffice при Фаза 6.
+   ───────────────────────────────────────────────────────────────────────────── */
+
+/* „Панел" — карта за форма/съдържателен блок с по-голям вътрешен отстъп от .card
+   (.card остава обвивката за таблици). */
+.panel {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  padding: 1.75rem 2rem;
+  margin-bottom: 1.75rem;
+}
+
+.panel fieldset {
+  border: none;
+  padding: 0;
+  margin: 0;
+}
+
+.panel legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-primary);
+  padding: 0 0 0.6rem;
+}
+
+/* Свободен текст с търсеща икона вътре в полето. */
+.search-field {
+  position: relative;
+}
+
+.search-field > label {
+  display: block;
+  font-size: 0.9rem;
+  color: var(--color-muted);
+  margin-bottom: 0.4rem;
+}
+
+.search-field input {
+  width: 100%;
+  padding-left: 2.5rem;
+}
+
+.search-field .icon {
+  position: absolute;
+  left: 0.85rem;
+  bottom: 0.7rem;
+  color: var(--color-muted);
+}
+
+/* Лента над резултатите — брой + подредба. */
+.results-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+}
+
+.results-count {
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--color-primary-ink);
+}
+
+.results-count b {
+  color: var(--color-accent-dark);
+}
+
+.sort-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  color: var(--color-muted);
+}
+
+.sort-select select {
+  font-size: 0.85rem;
+}
+
+/* Име с аватар-точка (икона ФЛ/ЮЛ) в таблица с резултати. */
+.name-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.avatar-dot {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--color-bg-accent);
+  color: var(--color-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+/* Странициране под таблица с резултати. */
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 1.1rem;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-bg-accent);
+}
+
+.page-btn {
+  min-width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius);
+  background: #fff;
+  border: 1px solid var(--color-border);
+  color: var(--color-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 0;
+  cursor: pointer;
+}
+
+.page-btn:hover:not(:disabled) {
+  background: var(--color-bg-accent);
+  color: var(--color-primary-ink);
+}
+
+.page-btn.active {
+  background: var(--color-primary-ink);
+  color: #fff;
+  border-color: var(--color-primary-ink);
+}
+
+.page-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.icon.flip {
+  transform: rotate(180deg);
+}
+
+.foot-note {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.84rem;
+  color: var(--color-muted);
+  margin-top: 1.1rem;
+}
+
+/* ── Фаза 4 — „Календар за срещи" ─────────────────────────────────────────── */
+
+/* Формата за избор на орган по чл. 5 — в панел, поле и бутон на един ред. */
+.panel.search-form {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  margin-bottom: 1.75rem;
+}
+
+.panel.search-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+  color: var(--color-muted);
+  font-weight: 600;
+  min-width: 320px;
+  flex: 1;
+}
+
+/* Инлайн икона + текст в клетка на таблица (номер на среща). */
+.cell-with-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.cell-with-icon .icon {
+  color: var(--color-muted);
+  flex: none;
+}
+
+.topic-cell {
+  max-width: 320px;
+}
+
+.participants {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--color-muted);
+  font-size: 0.85rem;
+}
+
+/* Празно състояние — преди избор на орган и при 0 резултата. */
+.empty-state {
+  padding: 3rem 1.5rem;
+  text-align: center;
+  color: var(--color-muted);
+  font-size: 0.9rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.empty-state .icon {
+  color: var(--color-border-strong);
+}
+
+/* Търсещ единичен избор от номенклатура (ARIA combobox) — за „Орган по чл. 5". */
+.nomenclature-combobox {
+  position: relative;
+}
+
+.nomenclature-combobox input {
+  width: 100%;
+}
+
+.nomenclature-combobox .suggestion-list {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  box-shadow: var(--shadow-card);
+}
+
+.combobox-clear {
+  position: absolute;
+  right: 0.5rem;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  color: var(--color-muted);
+  font-size: 1.1rem;
+  line-height: 1;
+  padding: 0.2rem 0.4rem;
+  cursor: pointer;
+}
+
+.combobox-clear:hover {
+  color: var(--color-text);
+  background: none;
+}
+
+/* ── Фаза 5 — „Детайл на среща" (PublicMeetingDetailPage) ─────────────────── */
+
+/* По-тесен четим контейнер за екрана с една среща (виж канавата). */
+.public-meeting-detail {
+  max-width: 920px;
+  margin: 0 auto;
+}
+
+.breadcrumb .sep {
+  color: var(--color-border-strong);
+  display: inline-flex;
+}
+
+.detail-head .detail-regnum {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 0.9rem;
+}
+
+/* Дата на срещата в заглавната лента. */
+.badge-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  padding: 0.4rem 1rem;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+
+/* Външна връзка (сигнатура/консултация, публикация на проект). */
+.ext-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: var(--color-bg-accent);
+  color: var(--color-primary);
+  padding: 0.15rem 0.65rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.84rem;
+  font-weight: 600;
+  margin-left: 0.4rem;
+}
+
+/* ── Приставка „Меню за достъпност" (public/assets/accessibility/, вендорна) ──
+   Вендорът слага плаващия бутон на магическо число (top: 420px) вътре в
+   контейнер, висок колкото цялото меню — при по-нисък прозорец бутонът увисва в
+   средата на екрана върху съдържанието. Закотвяме бутона за viewport-а долу-
+   вдясно (независимо от менюто) и вдигаме контейнера, за да се отваря панелът
+   НАД бутона, не върху него. Зареждаме се след accessibility.css. */
+.a11y-tools__button {
+  position: fixed;
+  top: auto;
+  bottom: 16px;
+  right: 12px;
+  left: auto;
+}
+
+@media (max-width: 480px) {
+  .a11y-tools__button {
+    transform: scale(0.82);
+    bottom: 10px;
+    right: 8px;
+  }
+}
+
+.a11y-tools {
+  bottom: 84px;
+}
+
+/* ── „Справка в регистъра" (/search) ──────────────────────────────────────────
+   Формата изглеждаше като разлят набор от полета в бяла кутия: легендата без
+   контекст, комбо-полетата „Сфера/Област" неразличими от празни текстови полета
+   до истинските падащи менюта. */
+
+/* Свободният текст е основното поле — малко по-едро. */
+.stacked-form .search-field input {
+  font-size: 1rem;
+  padding-top: 0.7rem;
+  padding-bottom: 0.7rem;
+}
+
+/* „Допълнителни критерии" — секция със заглавен ред и разделител, не висяща легенда. */
+.panel.stacked-form legend {
+  display: flex;
+  width: 100%;
+  padding: 0 0 0.5rem;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.panel.stacked-form .field-grid {
+  margin-bottom: 0;
+}
+
+/* Комбо-полетата да четат като падащи менюта наравно със select-ите до тях:
+   стрелка вдясно, докато няма избор (× бутонът я замества при избор). */
+.nomenclature-combobox input {
+  padding-right: 2rem;
+}
+
+.nomenclature-combobox::after {
+  content: "";
+  position: absolute;
+  right: 0.9rem;
+  top: 50%;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-right: 2px solid var(--color-muted);
+  border-bottom: 2px solid var(--color-muted);
+  transform: translateY(-75%) rotate(45deg);
+  pointer-events: none;
+}
+
+.nomenclature-combobox:has(.combobox-clear)::after {
+  display: none;
+}
+
+/* Резултати: малко въздух над лентата с брой + подредба. */
+.results-head {
+  margin-top: 1.5rem;
+}
+
+/* Таблицата с резултати — „Вид" и „Име" се пренасяха на два реда, докато
+   „Сфера / област" разпъваше половин таблица. Свиваме страничните колони до
+   съдържанието им и даваме на „Име" истинско място. Страничните колони са
+   Рег. номер/Вид/Статус (1, 2, 6) — беше nth-child(5) по грешка, което
+   слагаше nowrap точно върху чип-листа на „Сфера / област" (5-та колона) и
+   го разпъваше на един ред вместо да му позволи да се пренася. */
+.registry-results th:nth-child(1),
+.registry-results td:nth-child(1),
+.registry-results th:nth-child(2),
+.registry-results td:nth-child(2),
+.registry-results th:nth-child(6),
+.registry-results td:nth-child(6) {
+  white-space: nowrap;
+  width: 1%;
+}
+
+.registry-results th:nth-child(3) {
+  width: 24%;
+}
+
+.registry-results .name-cell {
+  align-items: flex-start;
+}
+
+/* Номер и дата в таблица — на един ред (иначе „СР-2026-000006" се пречупва). */
+.results-table td.nowrap {
+  white-space: nowrap;
+}
+
+/* Календар — органът и филтрите в един панел; филтрите на един ред на широк екран. */
+.calendar-body-row {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-end;
+}
+
+.calendar-body-row label {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.calendar-filters.field-grid {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.calendar-filters .date-field {
+  width: 100%;
+  min-width: 0;
+}
+
+.calendar-filters .date-field > input[type="text"] {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Действие в реда на легендата („Изчисти филтрите") — вдясно, в обикновен шрифт. */
+.panel legend .legend-action {
+  margin-left: auto;
+  font-size: 0.8rem;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+@media (max-width: 1000px) {
+  .calendar-filters.field-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .calendar-body-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .calendar-filters.field-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Описание под заглавието на един ред (календар). */
+.lead.lead-wide {
+  max-width: none;
+}
+
+/* Филтрите на календара — датите и „Проект на акт" по-тесни, текстовите полета по-широки;
+   еднаква височина на всички полета (select-ът беше по-висок). */
+@media (min-width: 1001px) {
+  .calendar-filters.field-grid {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 0.9fr) minmax(0, 1.3fr) minmax(0, 1.3fr) minmax(0, 0.8fr);
+  }
+}
+
+.calendar-filters input[type="text"],
+.calendar-filters select {
+  height: 2.5rem;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.calendar-filters .date-field > input[type="text"] {
+  height: calc(2.5rem - 2px);
+}
+
+/* Институцията под темата в „Срещи с участие". */
+.detail-meeting .m-body {
+  display: block;
+  font-weight: 400;
+  font-size: 0.8rem;
+  color: var(--color-muted);
+}
+
+/* Деклариран проект на акт — без вида на акта, с дата на деклариране. */
+.declared-act {
+  padding: 0.6rem 0;
+  border-bottom: 1px dashed var(--color-border);
+  font-size: 0.9rem;
+}
+
+.declared-act:last-child {
+  border-bottom: none;
+}
+
+.declared-act-date {
+  margin-top: 0.2rem;
+  font-size: 0.8rem;
+  color: var(--color-muted);
+}

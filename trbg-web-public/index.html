@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="bg">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/png" href="/sp-mark.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Регистър за прозрачност</title>
+    <!-- Предварително зареждане на самостоятелно хостваните шрифтове (index.css) — без
+         това font-display: swap показва Georgia за ~200ms при всяко зареждане, докато
+         woff2-ите се изтеглят (виж StaticAssetCacheConfig в trbg-app за кеширането им). -->
+    <link rel="preload" href="/fonts/source-serif-4-cyrillic.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/assets/accessibility/accessibility.css" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script src="/assets/accessibility/accessibility.js" defer></script>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

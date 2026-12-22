@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>bg.bulnao.trbg</groupId>
+        <artifactId>trbg-parent</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>trbg-m09-external-registries</artifactId>
+    <packaging>jar</packaging>
+    <name>trbg-m09-external-registries</name>
+    <description>
+        М09 – Междурегистров обмен и външни конектори. Нормативно основание:
+        чл. 12, ал. 2, чл. 18, ал. 2 ЗППИ; чл. 5, ал. 9 от Наредбата; ЗЕУ
+        (служебно начало).
+
+        Изолира интеграциите с първичните регистри (RegiX: БУЛСТАТ, Търговски
+        регистър и РЮЛНЦ, ЕСГРАОН, регистър на чужденците) зад портове, така че
+        промени във външните системи да не засягат домейна на другите модули.
+        В тази версия адаптерите са dev/тестови заглушки (@Profile("!prod")) —
+        реалната RegiX интеграция изисква достъп до средите на МЕУ.
+
+        Няма собствена таблица/Flyway миграция — системен модул без крайни
+        потребители; целият обмен се журнализира през М12 (чл. 12, ал. 2 ЗППИ).
+        Отказ на външна система не блокира вписването — портовете връщат
+        UNAVAILABLE вместо да хвърлят изключение (деградирал режим).
+    </description>
+
+    <dependencies>
+        <dependency>
+            <groupId>bg.bulnao.trbg</groupId>
+            <artifactId>trbg-kernel</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>bg.bulnao.trbg</groupId>
+            <artifactId>trbg-m12-journal</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter</artifactId>
+        </dependency>
+        <!-- само JdbcTemplate за regix_call_log (insert-only технически лог, не се
+             нуждае от JPA entity/repository — виж RegixCallLogPort). -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-jdbc</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+</project>

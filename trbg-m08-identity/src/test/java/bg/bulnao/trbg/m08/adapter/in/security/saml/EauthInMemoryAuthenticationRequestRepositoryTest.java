@@ -6,9 +6,11 @@ import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.saml2.provider.service.authentication.AbstractSaml2AuthenticationRequest;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.Base64;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -83,5 +85,27 @@ class EauthInMemoryAuthenticationRequestRepositoryTest {
         assertThat(repository.loadAuthenticationRequest(acsPost("ARQ-OTHER"))).isNull();
         assertThat(repository.loadAuthenticationRequest(garbage)).isNull();
         assertThat(repository.loadAuthenticationRequest(new MockHttpServletRequest())).isNull();
+    }
+
+    /** ACS е анонимен: отговор, пълен с „почти“ елементи, не бива да отнема време, растящо квадратично с размера. */
+    @Test
+    void a_large_malicious_response_is_refused_quickly() {
+        String xml = "<a>" + "<Response ".repeat(100_000);
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/login/saml2/sso/eauth");
+        request.setParameter("SAMLResponse", Base64.getEncoder().encodeToString(xml.getBytes(StandardCharsets.UTF_8)));
+
+        assertTimeoutPreemptively(Duration.ofSeconds(2),
+                () -> assertThat(repository.loadAuthenticationRequest(request)).isNull());
+    }
+
+    @Test
+    void only_the_root_element_is_read_and_a_dtd_is_refused() {
+        saved("ARQ1");
+        for (String xml : new String[]{"<x><Response InResponseTo=\"ARQ1\"/></x>",
+                "<!DOCTYPE Response [<!ENTITY e \"ARQ1\">]><Response InResponseTo=\"ARQ1\"/>"}) {
+            MockHttpServletRequest request = new MockHttpServletRequest("POST", "/login/saml2/sso/eauth");
+            request.setParameter("SAMLResponse", Base64.getEncoder().encodeToString(xml.getBytes(StandardCharsets.UTF_8)));
+            assertThat(repository.loadAuthenticationRequest(request)).isNull();
+        }
     }
 }

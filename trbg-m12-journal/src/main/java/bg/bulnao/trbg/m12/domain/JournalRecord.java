@@ -32,10 +32,11 @@ public final class JournalRecord {
     private final QualifiedTimestamp qualifiedTimestamp;
     private final String previousHash;
     private final String hash;
+    private final String actorSeal;
 
     private JournalRecord(UUID id, RegistryIdentifier aggregateId, String eventType,
                            String payloadJson, Actor actor, Instant occurredAt,
-                           QualifiedTimestamp qualifiedTimestamp, String previousHash, String hash) {
+                           QualifiedTimestamp qualifiedTimestamp, String previousHash, String hash, String actorSeal) {
         this.id = Objects.requireNonNull(id, "id");
         this.aggregateId = Objects.requireNonNull(aggregateId, "aggregateId");
         this.eventType = Objects.requireNonNull(eventType, "eventType");
@@ -45,6 +46,7 @@ public final class JournalRecord {
         this.qualifiedTimestamp = Objects.requireNonNull(qualifiedTimestamp, "qualifiedTimestamp");
         this.previousHash = previousHash; // null допустимо само за първия запис на агрегата
         this.hash = Objects.requireNonNull(hash, "hash");
+        this.actorSeal = Objects.requireNonNull(actorSeal, "actorSeal");
     }
 
     /**
@@ -58,10 +60,12 @@ public final class JournalRecord {
         QualifiedTimestamp sealed = new QualifiedTimestamp(
                 qualifiedTimestamp.timestamp().truncatedTo(ChronoUnit.MICROS),
                 qualifiedTimestamp.issuer(), qualifiedTimestamp.tokenRfc3161());
+        Instant occurredAt = event.occurredAt().truncatedTo(ChronoUnit.MICROS);
+        String actorSeal = actorSeal(event.actor());
         String hash = HashChain.computeHash(previousHash, event.aggregateId().toString(),
-                event.eventType(), payloadJson, sealed.timestamp());
+                event.eventType(), actorSeal, occurredAt, payloadJson, sealed.timestamp());
         return new JournalRecord(event.eventId(), event.aggregateId(), event.eventType(),
-                payloadJson, event.actor(), event.occurredAt(), sealed, previousHash, hash);
+                payloadJson, event.actor(), occurredAt, sealed, previousHash, hash, actorSeal);
     }
 
     /** Реконструкция от съхранено състояние (адаптера за четене) — не преизчислява хеша. */
@@ -69,8 +73,30 @@ public final class JournalRecord {
                                          String payloadJson, Actor actor, Instant occurredAt,
                                          QualifiedTimestamp qualifiedTimestamp,
                                          String previousHash, String hash) {
+        return restore(id, aggregateId, eventType, payloadJson, actor, occurredAt, qualifiedTimestamp,
+                previousHash, hash, actorSeal(actor));
+    }
+
+    /** С извършителя, както е записан: премахната по-късно роля се чете като UNKNOWN и иначе би развалила хеша. */
+    public static JournalRecord restore(UUID id, RegistryIdentifier aggregateId, String eventType,
+                                         String payloadJson, Actor actor, Instant occurredAt,
+                                         QualifiedTimestamp qualifiedTimestamp,
+                                         String previousHash, String hash, String actorSeal) {
         return new JournalRecord(id, aggregateId, eventType, payloadJson, actor, occurredAt,
-                qualifiedTimestamp, previousHash, hash);
+                qualifiedTimestamp, previousHash, hash, actorSeal);
+    }
+
+    public static String actorSeal(String type, String role, String identifier) {
+        return type + '|' + role + '|' + identifier;
+    }
+
+    /** Същите три стойности, които адаптерът записва в actor_type, actor_role и actor_identifier. */
+    private static String actorSeal(Actor actor) {
+        return switch (actor) {
+            case Actor.Person p -> actorSeal("PERSON", p.role().name(), p.identifier());
+            case Actor.AutomatedSystem s -> actorSeal("SYSTEM", null, s.name());
+            case Actor.InstitutionSystem i -> actorSeal("SYSTEM", "INSTITUTION_SYSTEM", i.authorityBodyCode());
+        };
     }
 
     /**
@@ -83,6 +109,11 @@ public final class JournalRecord {
     // бавна: преизползвайте MessageDigest за общия префикс (clone).
     public boolean isHashIntact() {
         Instant stored = qualifiedTimestamp.timestamp();
+        if (HashChain.computeHash(previousHash, aggregateId.toString(), eventType, actorSeal, occurredAt,
+                payloadJson, stored).equals(hash)) {
+            return true;
+        }
+        // Запис отпреди 2026-12-22: хешът му не обхваща извършителя и occurred_at.
         if (hashAt(stored).equals(hash)) {
             return true;
         }

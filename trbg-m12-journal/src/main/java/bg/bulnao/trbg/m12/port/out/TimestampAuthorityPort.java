@@ -4,9 +4,9 @@ import bg.bulnao.trbg.kernel.QualifiedTimestamp;
 
 /**
  * Изходен порт към доверителна услуга за квалифицирани електронни времеви печати
- * (Регламент (ЕС) № 910/2014, RFC 3161). За dev/локална среда се ползва мок
- * реализация ({@code MockTimestampAuthorityAdapter}) — истинска доверителна услуга
- * се включва в техническото задание/при интеграция с доставчик.
+ * (Регламент (ЕС) № 910/2014, RFC 3161). {@code trbg.journal.timestamp-enabled} избира между
+ * {@code NoTimestampAdapter} (без печат) и {@code MockTimestampAuthorityAdapter} (пробен);
+ * реален доставчик още не е свързан.
  */
 public interface TimestampAuthorityPort {
 

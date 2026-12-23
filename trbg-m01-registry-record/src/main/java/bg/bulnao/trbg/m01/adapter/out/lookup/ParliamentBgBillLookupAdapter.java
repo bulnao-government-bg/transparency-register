@@ -1,5 +1,6 @@
 package bg.bulnao.trbg.m01.adapter.out.lookup;
 
+import bg.bulnao.trbg.kernel.BoundedHttp;
 import bg.bulnao.trbg.m01.port.out.ParliamentBillLookupPort;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -61,7 +62,8 @@ public class ParliamentBgBillLookupAdapter implements ParliamentBillLookupPort {
                     .header("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
                     .POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8))
                     .build();
-            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+            HttpResponse<String> response = BoundedHttp.send(httpClient, request,
+                    HttpResponse.BodyHandlers.ofString(), Duration.ofSeconds(8));
             if (response.statusCode() != 200) {
                 return Optional.empty();
             }

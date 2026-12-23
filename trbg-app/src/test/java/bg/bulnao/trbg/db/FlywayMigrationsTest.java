@@ -1,9 +1,12 @@
 package bg.bulnao.trbg.db;
 
+import bg.bulnao.trbg.backoffice.FirstAdministrator;
 import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.MigrationInfo;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -19,6 +22,7 @@ import java.util.Properties;
 import java.util.TreeMap;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
@@ -105,6 +109,33 @@ class FlywayMigrationsTest {
                     .contains("Срещите се вписват в 3-дневен срок от провеждането им (чл. 9, ал. 1 от Наредбата)")
                     .doesNotContain("14-дневен");
         }
+    }
+
+    /** Нова (и продукционна) база: никой не е активен, докато .env не даде първия администратор. */
+    @Test
+    void a_new_database_has_no_active_test_accounts() throws SQLException {
+        Flyway flyway = flyway();
+        flyway.clean();
+        flyway.migrate();
+
+        JdbcTemplate jdbc = new JdbcTemplate(new DriverManagerDataSource(URL, USER, PASSWORD));
+        new FirstAdministrator(jdbc, "", "").apply();
+        assertThat(activeAccounts(jdbc)).isNull();
+        assertThatThrownBy(() -> new FirstAdministrator(jdbc, "7501010011", "Проба Проба").apply())
+                .isInstanceOf(IllegalStateException.class);
+
+        new FirstAdministrator(jdbc, "7501010010", "Проба Проба").apply();
+        assertThat(activeAccounts(jdbc)).isEqualTo("admin 7501010010 Проба Проба");
+
+        // Веднъж зададен, акаунтът не се променя и не се активира повторно от .env.
+        jdbc.update("UPDATE user_account SET active = FALSE");
+        new FirstAdministrator(jdbc, "7501011232", "Друг").apply();
+        assertThat(activeAccounts(jdbc)).isNull();
+    }
+
+    private static String activeAccounts(JdbcTemplate jdbc) {
+        return jdbc.queryForObject("SELECT string_agg(username || ' ' || person_identifier || ' ' || full_name, ',') "
+                + "FROM user_account WHERE active", String.class);
     }
 
     @Test

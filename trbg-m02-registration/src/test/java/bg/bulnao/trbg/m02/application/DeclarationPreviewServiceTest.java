@@ -85,6 +85,38 @@ class DeclarationPreviewServiceTest {
     }
 
     @Test
+    void a_long_description_and_unsupported_characters_are_printed_in_full(@TempDir Path tempDir) throws IOException {
+        UUID accountId = UUID.randomUUID();
+        RegistryRecord draft = naturalPersonRecord(accountId, null);
+        StringBuilder words = new StringBuilder("а → б \uF0B7 точка \uD83D\uDE00 край\u200B\nнов\tред ");
+        for (int i = 0; words.length() < 3990; i++) {
+            words.append("дума").append(i).append(' ');
+        }
+        RegistryRecord record = RegistryRecord.restore(draft.id(), EntryType.NATURAL_PERSON, draft.particulars(), null,
+                List.of("09"), List.of("1400"),
+                List.of(new DraftActReference("OTHER", Optional.empty(), Optional.empty(), words.toString())),
+                draft.status(), null, null, accountId, null);
+        when(findRegistryRecord.findById(record.id())).thenReturn(Optional.of(record));
+
+        byte[] pdf = service(tempDir).generate(record.id(), accountId, "x", "1234567890");
+
+        try (PDDocument doc = Loader.loadPDF(pdf)) {
+            float[] lowest = {Float.MAX_VALUE};
+            PDFTextStripper stripper = new PDFTextStripper() {
+                @Override
+                protected void writeString(String s, List<org.apache.pdfbox.text.TextPosition> positions) throws IOException {
+                    positions.forEach(p -> lowest[0] = Math.min(lowest[0], p.getTextMatrix().getTranslateY()));
+                    super.writeString(s, positions);
+                }
+            };
+            String text = stripper.getText(doc).replaceAll("\\s+", " ");
+            assertThat(text).contains("а -> б • точка ? край нов ред");
+            assertThat(text).contains(words.substring(words.lastIndexOf("дума")).trim());
+            assertThat(lowest[0]).isGreaterThan(50f); // нищо под долното поле
+        }
+    }
+
+    @Test
     void generates_separate_seal_per_signer(@TempDir Path tempDir) throws IOException {
         UUID accountId = UUID.randomUUID();
         RegistryRecord record = legalEntityRecord(accountId);

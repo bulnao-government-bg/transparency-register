@@ -3,6 +3,7 @@ package bg.bulnao.trbg.db;
 import bg.bulnao.trbg.kernel.Actor;
 import bg.bulnao.trbg.kernel.DomainException;
 import bg.bulnao.trbg.kernel.RegistryIdentifier;
+import bg.bulnao.trbg.m01.application.RegistryRecordService;
 import bg.bulnao.trbg.m01.domain.*;
 import bg.bulnao.trbg.m01.port.out.RegistryRecordRepository;
 import bg.bulnao.trbg.m02.domain.DeclarantCapacity;
@@ -43,6 +44,7 @@ class DeregistrationRacePostgresTest {
         registry.add("spring.datasource.password", () -> System.getProperty("trbg.test.pg-password", "test"));
     }
 
+    @Autowired RegistryRecordService registry;
     @Autowired ManageDeregistrationRequest declarant;
     @Autowired ReviewDeregistrationRequests official;
     @Autowired RegistryRecordRepository records;
@@ -80,6 +82,32 @@ class DeregistrationRacePostgresTest {
         assertThat(requests.findById(request.id()).orElseThrow().status())
                 .isEqualTo(DeregistrationRequest.Status.WITHDRAWN);
         assertThat(records.findById(record.id()).orElseThrow().status()).isEqualTo(RegistrationStatus.REGISTERED);
+    }
+
+    /** save() записва всички колони: действие, прочело партидата преди заличаването, не бива да го отмени. */
+    @Test
+    void adding_a_draft_act_during_a_deregistration_does_not_bring_the_record_back() throws Exception {
+        List<DraftActReference> acts = List.of(new DraftActReference("OTHER", Optional.empty(), Optional.empty(), "н/п"));
+        RegistryRecord record = RegistryRecord.restore(RegistryIdentifier.generate(), EntryType.NATURAL_PERSON,
+                new NaturalPersonParticulars(new Person("EGN", "8503229879", "Иван", Optional.empty(), "Иванов"),
+                        "", "+359888000000", Optional.empty()),
+                null, List.of("09"), List.of("1400"), acts,
+                RegistrationStatus.REGISTERED, RegistrationNumber.generate(2026, "0500", 3, 978), null, null, null);
+        records.save(record);
+
+        CountDownLatch deregistered = new CountDownLatch(1);
+        CompletableFuture<Void> deregistration = CompletableFuture.runAsync(() ->
+                new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
+                    registry.deregisterOfficially(record.id(), "проба", Actor.AutomatedSystem.TRBG);
+                    deregistered.countDown();
+                    pause(); // още без commit
+                }));
+        assertThat(deregistered.await(10, TimeUnit.SECONDS)).isTrue();
+
+        assertThatThrownBy(() -> registry.addDraftActs(record.id(), acts, Actor.AutomatedSystem.TRBG))
+                .isInstanceOf(DomainException.class);
+        deregistration.get(10, TimeUnit.SECONDS);
+        assertThat(records.findById(record.id()).orElseThrow().status()).isEqualTo(RegistrationStatus.DEREGISTERED);
     }
 
     private static void pause() {

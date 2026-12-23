@@ -26,6 +26,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
+import java.util.function.BinaryOperator;
 
 /**
  * Изчислява отчетите при поискване, изцяло върху четящите портове на
@@ -36,7 +38,7 @@ import java.util.Optional;
 public class ReportingService implements GenerateStatisticsReport, MonitorDeadlines, GenerateControlReports {
 
     private static final int MEETING_RECORDING_DAYS = 3;
-    private static final String EVENT_SUBMITTED = "RegistryRecordSubmitted";
+    private static final String EVENT_UNDER_REVIEW = "RegistrationUnderReview";
     private static final String EVENT_REGISTERED = "RegistryRecordRegistered";
     private static final String EVENT_DEREGISTERED = "RegistryRecordDeregistered";
     private static final String EVENT_MEETING_REGISTERED = "MeetingRegistered";
@@ -60,7 +62,14 @@ public class ReportingService implements GenerateStatisticsReport, MonitorDeadli
         Instant from = periodFrom.atStartOfDay(SOFIA).toInstant();
         // Заявката в М12 включва и двете граници; микросекунда е точността на колоната.
         Instant to = periodTo.plusDays(1).atStartOfDay(SOFIA).toInstant().minus(1, ChronoUnit.MICROS);
-        long submitted = readJournal.findByEventTypesAndOccurredAtBetween(List.of(EVENT_SUBMITTED), from, to).size();
+        // Подадена = приета декларация: партидата или се вписва веднага, или отива за преглед. Първото от двете
+        // събития се брои веднъж (без повторните подавания). RegistryRecordSubmitted е само създадена чернова.
+        // ponytail: чете всички такива събития до края на периода; при бавен отчет — агрегираща заявка в М12.
+        long submitted = readJournal.findByEventTypesAndOccurredAtBetween(
+                        List.of(EVENT_UNDER_REVIEW, EVENT_REGISTERED), Instant.EPOCH, to).stream()
+                .collect(Collectors.toMap(JournalRecord::aggregateId, JournalRecord::occurredAt,
+                        BinaryOperator.minBy(Comparator.naturalOrder())))
+                .values().stream().filter(first -> !first.isBefore(from)).count();
         long registered = readJournal.findByEventTypesAndOccurredAtBetween(List.of(EVENT_REGISTERED), from, to).size();
         long deregistered = readJournal.findByEventTypesAndOccurredAtBetween(List.of(EVENT_DEREGISTERED), from, to).size();
 

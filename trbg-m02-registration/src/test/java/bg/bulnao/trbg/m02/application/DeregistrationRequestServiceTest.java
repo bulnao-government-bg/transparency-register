@@ -48,10 +48,11 @@ class DeregistrationRequestServiceTest {
     private final FakeRepository repository = new FakeRepository();
     private final QualifiedSignatureValidationPort validation = mock(QualifiedSignatureValidationPort.class);
     private final AppendJournalEntry journal = mock(AppendJournalEntry.class);
+    private final PlatformTransactionManager transactions = mock(PlatformTransactionManager.class);
     private final DeregistrationRequestService service = new DeregistrationRequestService(find, deregister, findMeeting,
             repository, mock(RefreshLegalRepresentatives.class), validation, mock(LookupRegistrySubject.class),
             mock(ReadNomenclature.class), mock(SealCertificateProvider.class), journal,
-            mock(SendNotification.class), mock(PlatformTransactionManager.class), "");
+            mock(SendNotification.class), transactions, "");
 
     @Test
     void blocks_when_registered_less_than_six_months_ago_and_shows_earliest_date() {
@@ -127,6 +128,25 @@ class DeregistrationRequestServiceTest {
                 List.of(new SignedDeclaration(IVAN, DOC)), Optional.empty(), List.of(), ACTOR);
 
         assertThat(repository.submitted.get(0).content()).isEqualTo(revision);
+    }
+
+    @Test
+    void signature_check_runs_outside_the_transaction_and_a_withdrawal_during_it_wins() {
+        RegistryRecord record = registered(Instant.now().minus(400, ChronoUnit.DAYS));
+        service.start(record.id(), ACCOUNT, IVAN, ACTOR);
+        sealFor(record);
+        clearInvocations(transactions);
+        when(validation.validate(any(), any(), any(), any())).thenAnswer(i -> {
+            verifyNoInteractions(transactions);
+            service.withdraw(record.id(), ACCOUNT, IVAN, ACTOR);
+            return SignatureValidationResult.valid(IVAN, Instant.now());
+        });
+
+        assertThatThrownBy(() -> service.submit(record.id(), ACCOUNT, IVAN, DeclarantCapacity.SELF,
+                List.of(new SignedDeclaration(IVAN, DOC)), Optional.empty(), List.of(), ACTOR))
+                .isInstanceOf(DomainException.class);
+        assertThat(repository.findLatestByRecord(record.id()).orElseThrow().status()).isEqualTo(Status.WITHDRAWN);
+        verifyNoInteractions(deregister);
     }
 
     @Test

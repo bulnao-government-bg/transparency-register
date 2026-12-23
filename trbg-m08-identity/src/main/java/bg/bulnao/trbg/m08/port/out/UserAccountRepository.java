@@ -19,9 +19,8 @@ public interface UserAccountRepository {
 
     boolean existsByUsername(String username);
 
-    List<UserAccount> findAll();
-
-    List<UserAccount> findByRegistrationStatus(RegistrationStatus status);
+    /** {@code status} null = всички. */
+    List<UserAccountSummary> findSummaries(RegistrationStatus status);
 
     List<UserAccount> findByAuthorityBodyCode(String authorityBodyCode);
 }

@@ -29,10 +29,14 @@ public final class MeetingRequestMapper {
     public static DraftActReference toDraftActReference(String nationalAssemblySignature, String pokConsultationNumber,
                                                         String actType, String actLink, String actDescription) {
         return new DraftActReference(
-                Optional.ofNullable(nationalAssemblySignature),
-                Optional.ofNullable(pokConsultationNumber),
-                Optional.ofNullable(actType),
-                Optional.ofNullable(actLink),
-                Optional.ofNullable(actDescription));
+                nonBlank(nationalAssemblySignature),
+                nonBlank(pokConsultationNumber),
+                nonBlank(actType),
+                nonBlank(actLink),
+                nonBlank(actDescription));
+    }
+
+    private static Optional<String> nonBlank(String value) {
+        return Optional.ofNullable(value).filter(v -> !v.isBlank());
     }
 }

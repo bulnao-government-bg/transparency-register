@@ -223,19 +223,6 @@ class UserAccountServiceTest {
     }
 
     @Test
-    void list_filters_by_registration_status() {
-        UserAccountRepository repository = mock(UserAccountRepository.class);
-        UserAccount pending = UserAccount.requestApproval("8503229879", Actor.Role.INSTITUTION_ADMIN,
-                "8503229879", "Мария Тестова Николова", "MEDIATION_COUNCIL", null, "maria@example.bg");
-        when(repository.findByRegistrationStatus(RegistrationStatus.PENDING_APPROVAL)).thenReturn(List.of(pending));
-        UserAccountService service = new UserAccountService(repository, mock(AppendJournalEntry.class), mock(SignupDecisionNotifierPort.class));
-
-        List<UserAccount> pendingAccounts = service.list(RegistrationStatus.PENDING_APPROVAL);
-
-        assertThat(pendingAccounts).containsExactly(pending);
-    }
-
-    @Test
     void setActive_toggles_active_flag_without_changing_registration_status() {
         UserAccountRepository repository = mock(UserAccountRepository.class);
         UUID id = UUID.randomUUID();

@@ -13,6 +13,7 @@ import org.apache.pdfbox.pdmodel.font.PDType0Font;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.text.Normalizer;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -397,17 +398,19 @@ final class DeclarationPdfRenderer {
                     }
                     float rowHeight = maxLines * cellLine + 6;
                     ensureSpace(rowHeight);
-                    float rowTop = y;
-                    x = MARGIN;
-                    for (int i = 0; i < wrapped.size(); i++) {
-                        float ly = rowTop;
-                        for (String line : wrapped.get(i)) {
-                            drawText(x + 3, ly, line, 8, false);
-                            ly -= cellLine;
+                    // Ред по ред, а не клетка по клетка: по-висок от страницата ред продължава на следващата.
+                    for (int li = 0; li < maxLines; li++) {
+                        ensureSpace(cellLine);
+                        x = MARGIN;
+                        for (int i = 0; i < wrapped.size(); i++) {
+                            if (li < wrapped.get(i).size()) {
+                                drawText(x + 3, y, wrapped.get(i).get(li), 8, false);
+                            }
+                            x += colWidths[i];
                         }
-                        x += colWidths[i];
+                        y -= cellLine;
                     }
-                    y = rowTop - rowHeight;
+                    y -= 6;
                 }
             } catch (IOException e) {
                 throw new DomainException("Неуспешно генериране на PDF преглед на декларацията.");
@@ -442,6 +445,32 @@ final class DeclarationPdfRenderer {
             }
         }
 
+        /** Знаците извън шрифта иначе спират целия документ („No glyph for…“): стрелките и точките от Word
+         * стават близък знак, невидимите се махат, останалите (емоджи) стават „?“. */
+        private String printable(String text) {
+            StringBuilder out = new StringBuilder();
+            Normalizer.normalize(text, Normalizer.Form.NFC).codePoints().forEach(cp -> {
+                String c = switch (cp) {
+                    case 0x2192, 0x21D2, 0xF0E0 -> "->";
+                    case 0x2190, 0x21D0 -> "<-";
+                    case 0xF0B7, 0xF0A7, 0x25CF, 0x25AA -> "•";
+                    default -> Character.getType(cp) == Character.FORMAT || (cp >= 0xFE00 && cp <= 0xFE0F)
+                            ? "" : Character.toString(cp);
+                };
+                out.append(encodable(c) ? c : "?");
+            });
+            return out.toString();
+        }
+
+        private boolean encodable(String c) {
+            try {
+                font.encode(c);
+                return true;
+            } catch (IllegalArgumentException | IOException e) {
+                return false;
+            }
+        }
+
         private void centeredLine(String text, float size, boolean bold) throws IOException {
             float width = font.getStringWidth(text) / 1000 * size;
             drawText((PAGE_WIDTH - width) / 2, y, text, size, bold);
@@ -451,6 +480,7 @@ final class DeclarationPdfRenderer {
         /** "Faux bold" — двойно изчертаване с малко хоризонтално отместление (виж класовия
          * javadoc); не мести споделения {@code y} курсор — извикващият управлява подредбата. */
         private void drawText(float x, float ty, String text, float size, boolean bold) throws IOException {
+            text = printable(text);
             stream.beginText();
             stream.setFont(font, size);
             stream.newLineAtOffset(x, ty);
@@ -468,7 +498,7 @@ final class DeclarationPdfRenderer {
         private List<String> wrap(String text, float fontSize, float maxWidth) throws IOException {
             List<String> lines = new ArrayList<>();
             StringBuilder current = new StringBuilder();
-            for (String word : text.split("\\s+")) {
+            for (String word : printable(text.replaceAll("\\s+", " ")).split(" ")) {
                 // Дума без интервали, по-широка от колоната (URL, дълъг идентификатор) — режем я по символи.
                 while (font.getStringWidth(word) / 1000 * fontSize > maxWidth && word.length() > 1) {
                     int fit = word.length();

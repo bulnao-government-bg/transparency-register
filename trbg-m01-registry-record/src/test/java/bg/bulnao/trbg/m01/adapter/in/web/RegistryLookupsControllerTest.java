@@ -36,14 +36,28 @@ class RegistryLookupsControllerTest {
     void natural_person_lookups_are_limited_per_account() {
         logIn("9005171234");
         for (int i = 0; i < 30; i++) {
-            assertThat(controller.lookupNaturalPerson("8503229879", "EGN").getStatusCode()).isEqualTo(HttpStatus.OK);
+            assertThat(controller.lookupNaturalPerson(
+                    new RegistryLookupsController.NaturalPersonLookupRequest("8503229879", "EGN")).getStatusCode()).isEqualTo(HttpStatus.OK);
         }
-        assertThat(controller.lookupNaturalPerson("8503229879", "EGN").getStatusCode())
+        assertThat(controller.lookupNaturalPerson(
+                    new RegistryLookupsController.NaturalPersonLookupRequest("8503229879", "EGN")).getStatusCode())
                 .isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
         verify(lookup, times(30)).lookupNaturalPerson(any(), any(), any(), any());
 
         logIn("8503229879");
-        assertThat(controller.lookupNaturalPerson("9005171234", "EGN").getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(controller.lookupNaturalPerson(
+                    new RegistryLookupsController.NaturalPersonLookupRequest("9005171234", "EGN")).getStatusCode()).isEqualTo(HttpStatus.OK);
+    }
+
+    @Test
+    void legal_entity_lookups_are_limited_per_account() {
+        logIn("9005171234");
+        for (int i = 0; i < 30; i++) {
+            assertThat(controller.lookupCommercialRegister("000000000").getStatusCode()).isEqualTo(HttpStatus.OK);
+        }
+        assertThat(controller.lookupCommercialRegister("000000000").getStatusCode())
+                .isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
+        verify(lookup, times(30)).lookupLegalEntity(any(), any(), any());
     }
 
     @Test

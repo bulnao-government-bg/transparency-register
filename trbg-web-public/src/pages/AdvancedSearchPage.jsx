@@ -44,13 +44,16 @@ const SORTERS = {
  * проекти на актове. Резултатите се страницират от бекенда (PagedResult);
  * подредбата е клиентска и важи за текущата страница. Критериите, страницата и
  * подредбата са в адреса — „Назад" от партидата и споделеният линк връщат резултатите.
+ * Изключение е ЕГН/ЛНЧ: пази се само в състоянието на историята, не в адреса.
  */
 export default function AdvancedSearchPage() {
   const [params, setParams] = useSearchParams();
+  const location = useLocation();
+  const criterion = (k) => (k === "nationalId" ? location.state?.nationalId : params.get(k)) || "";
   // Ключ само по критериите — смяна на подредбата не тегли резултатите наново.
-  const criteriaKey = JSON.stringify(Object.keys(EMPTY).map((k) => params.get(k) || ""));
+  const criteriaKey = JSON.stringify(Object.keys(EMPTY).map(criterion));
   const criteria = useMemo(() => {
-    const c = Object.fromEntries(Object.keys(EMPTY).map((k) => [k, params.get(k) || ""]));
+    const c = Object.fromEntries(Object.keys(EMPTY).map((k) => [k, criterion(k)]));
     return Object.values(c).some((v) => v.trim() !== "") ? c : null;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [criteriaKey]);
@@ -63,7 +66,6 @@ export default function AdvancedSearchPage() {
   const policyAreaName = useNomenclatureName("POLICYAREAS");
   const areaOfInterestName = useNomenclatureName("AREAOFINTEREST");
   const navigate = useNavigate();
-  const location = useLocation();
 
   function set(field, value) {
     setForm((f) => ({ ...f, [field]: value }));
@@ -81,17 +83,18 @@ export default function AdvancedSearchPage() {
   /** Записва критериите в адреса (нов запис в историята); търсенето тръгва от ефекта. */
   function pushParams(crit, pg) {
     const next = new URLSearchParams();
-    Object.entries(crit).forEach(([k, v]) => String(v).trim() && next.set(k, String(v).trim()));
+    const { nationalId, ...inUrl } = crit;
+    Object.entries(inUrl).forEach(([k, v]) => String(v).trim() && next.set(k, String(v).trim()));
     if (pg) next.set("page", String(pg));
     if (sort !== "name") next.set("sort", sort);
-    setParams(next);
+    setParams(next, { state: nationalId.trim() ? { nationalId: nationalId.trim() } : null });
   }
 
   function changeSort(value) {
     const next = new URLSearchParams(params);
     if (value === "name") next.delete("sort");
     else next.set("sort", value);
-    setParams(next, { replace: true });
+    setParams(next, { replace: true, state: location.state });
   }
 
   async function runSearch(crit, pg) {
@@ -281,7 +284,7 @@ export default function AdvancedSearchPage() {
                   {rows.map((r) => {
                     const open = () =>
                       navigate(`/registry/${encodeURIComponent(r.registrationNumber)}`, {
-                        state: { from: location.pathname + location.search },
+                        state: { from: location.pathname + location.search, fromState: location.state },
                       });
                     return (
                       <tr

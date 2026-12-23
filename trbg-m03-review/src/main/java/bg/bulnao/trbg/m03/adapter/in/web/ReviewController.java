@@ -1,7 +1,6 @@
 package bg.bulnao.trbg.m03.adapter.in.web;
 
 import bg.bulnao.trbg.kernel.RegistryIdentifier;
-import bg.bulnao.trbg.m01.port.in.CompleteRegistration;
 import bg.bulnao.trbg.m01.port.in.DeregisterRegistryRecord;
 import bg.bulnao.trbg.m01.port.in.FindRegistryRecord;
 import bg.bulnao.trbg.m01.port.in.ReviewSubmission;
@@ -37,7 +36,6 @@ class ReviewController {
     private final ListReviewQueue listReviewQueue;
     private final EnforceCorrectionDeadlines enforceCorrectionDeadlines;
     private final ReviewSubmission reviewSubmission;
-    private final CompleteRegistration completeRegistration;
     private final DeregisterRegistryRecord deregisterRegistryRecord;
     private final FindRegistryRecord findRegistryRecord;
     private final SendNotification sendNotification;
@@ -46,7 +44,6 @@ class ReviewController {
     ReviewController(ListReviewQueue listReviewQueue,
                       EnforceCorrectionDeadlines enforceCorrectionDeadlines,
                       ReviewSubmission reviewSubmission,
-                      CompleteRegistration completeRegistration,
                       DeregisterRegistryRecord deregisterRegistryRecord,
                       FindRegistryRecord findRegistryRecord,
                       SendNotification sendNotification,
@@ -55,7 +52,6 @@ class ReviewController {
         this.listReviewQueue = listReviewQueue;
         this.enforceCorrectionDeadlines = enforceCorrectionDeadlines;
         this.reviewSubmission = reviewSubmission;
-        this.completeRegistration = completeRegistration;
         this.deregisterRegistryRecord = deregisterRegistryRecord;
         this.findRegistryRecord = findRegistryRecord;
         this.sendNotification = sendNotification;
@@ -104,7 +100,7 @@ class ReviewController {
 
     @PostMapping("/registry-records/{registryRecordId}/approve")
     ResponseEntity<Void> approve(@PathVariable String registryRecordId) {
-        completeRegistration.register(RegistryIdentifier.of(registryRecordId), CurrentActor.require());
+        reviewSubmission.approve(RegistryIdentifier.of(registryRecordId), CurrentActor.require());
         return ResponseEntity.ok().build();
     }
 

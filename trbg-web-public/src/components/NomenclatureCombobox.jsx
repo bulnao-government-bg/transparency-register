@@ -77,9 +77,10 @@ export default function NomenclatureCombobox({ type, value, onChange, placeholde
       e.preventDefault();
       setActiveIndex((i) => (i <= 0 ? suggestions.length - 1 : i - 1));
     } else if (e.key === "Enter") {
-      if (open && activeIndex >= 0 && activeIndex < suggestions.length) {
+      // При отворен списък Enter само избира; при затворен изпраща формата (филтрите за търсене).
+      if (open) {
         e.preventDefault();
-        pick(suggestions[activeIndex].code);
+        if (activeIndex >= 0 && activeIndex < suggestions.length) pick(suggestions[activeIndex].code);
       }
     } else if (e.key === "Escape") {
       if (open) {

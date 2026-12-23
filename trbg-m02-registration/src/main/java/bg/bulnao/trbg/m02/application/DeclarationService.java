@@ -46,7 +46,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -56,6 +58,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -97,6 +100,7 @@ public class DeclarationService implements SubmitDeclaration, ListDeclarationDoc
     private final LookupRegistrySubject lookupRegistrySubject;
     private final EmailSenderPort emailSender;
     private final ReadJournal readJournal;
+    private final TransactionTemplate tx;
     private final String alertTo;
     private final AtomicReference<Instant> lastAlertSentAt = new AtomicReference<>(Instant.EPOCH);
 
@@ -108,7 +112,7 @@ public class DeclarationService implements SubmitDeclaration, ListDeclarationDoc
                                DeclarationSealRepository sealRepository,
                                AppendJournalEntry journal, SendNotification sendNotification,
                                LookupRegistrySubject lookupRegistrySubject, EmailSenderPort emailSender,
-                               ReadJournal readJournal,
+                               ReadJournal readJournal, PlatformTransactionManager transactionManager,
                                @Value("${trbg.regix.alert-to:}") String alertTo) {
         this.signatureValidationPort = signatureValidationPort;
         this.findRegistryRecord = findRegistryRecord;
@@ -121,18 +125,20 @@ public class DeclarationService implements SubmitDeclaration, ListDeclarationDoc
         this.lookupRegistrySubject = lookupRegistrySubject;
         this.emailSender = emailSender;
         this.readJournal = readJournal;
+        this.tx = new TransactionTemplate(transactionManager);
         this.alertTo = alertTo == null ? "" : alertTo.trim();
     }
 
+    /** Без обща транзакция: справките в RegiX и проверката на подписите (OCSP/CRL) са мрежови извиквания с
+     * таймаути от десетки секунди — в транзакция биха държали връзка с базата и ключалката на партидата,
+     * и десетина паралелни подавания при бавен RegiX изчерпват пула. Записът е накрая, в кратка
+     * транзакция, която приема резултата само ако партидата не е променена междувременно. */
     @Override
-    @Transactional
     public Outcome submit(RegistryIdentifier registryRecordId, DeclarantCapacity capacity,
                            String declarantFullName, String declarantNationalId,
                            List<SignedDeclaration> declarations, Optional<byte[]> authorizationDocument,
-                           List<Attachment> attachments, Actor actor) {
+                           List<Attachment> attachments, UUID accountId, Actor actor) {
 
-        // Преди прочитането: нощната задача по чл. 7, ал. 3 не може да изтрие данните, докато подаването тече.
-        journal.lockChain(registryRecordId);
         RegistryRecord record = findRegistryRecord.findById(registryRecordId)
                 .orElseThrow(() -> new DomainException("Няма партида с идентификатор " + registryRecordId));
         // Декларация се приема само докато вписването реално тече — партида, която вече
@@ -179,7 +185,7 @@ public class DeclarationService implements SubmitDeclaration, ListDeclarationDoc
 
         // Партида с починал/заличен субект не се подава — виж requireLivingSubjects. Преди подписа:
         // по-евтина проверка, не хаби реална крипто-валидация върху обречено подаване.
-        SigningInfo signingInfo = requireLivingSubjects(registryRecordId, record, actor);
+        SigningInfo signingInfo = requireLivingSubjects(registryRecordId, record, accountId, actor);
 
         // ФЛ: изискването е подписът на самото лице — вече гарантиран (има точно един подписващ и
         // декларациите не са празни). ЮЛ: според начина на представляване по ТР.
@@ -219,6 +225,27 @@ public class DeclarationService implements SubmitDeclaration, ListDeclarationDoc
                 RegistryIdentifier.generate(), registryRecordId, declarantFullName, declarantNationalId,
                 capacity, SignatureFormat.PADES, overall, Instant.now(), authorizationDocument,
                 Optional.empty(), signatures, savedAttachments);
+        Optional<String> note = reviewNote;
+        String failure = firstFailure;
+        return tx.execute(status -> {
+            journal.lockChain(registryRecordId); // преди прочитането — нощната задача по чл. 7, ал. 3 изчаква
+            requireUnchanged(record, findRegistryRecord.findById(registryRecordId));
+            return store(record, declaration, note, failure, actor);
+        });
+    }
+
+    /** Проверките са направени върху {@code checked}; ако партидата вече е друга, резултатът им не важи. */
+    static void requireUnchanged(RegistryRecord checked, Optional<RegistryRecord> current) {
+        if (current.filter(r -> r.status() == checked.status()
+                && Objects.equals(r.lastModifiedAt(), checked.lastModifiedAt())).isEmpty()) {
+            throw new DomainException("Партидата е променена, докато подаването се обработваше — "
+                    + "презаредете страницата и проверете състоянието ѝ, преди да подадете отново.");
+        }
+    }
+
+    private Outcome store(RegistryRecord record, Declaration declaration, Optional<String> reviewNote,
+                          String firstFailure, Actor actor) {
+        RegistryIdentifier registryRecordId = record.id();
         declarationRepository.save(declaration);
 
         if (!declaration.isAccepted()) {
@@ -255,7 +282,7 @@ public class DeclarationService implements SubmitDeclaration, ListDeclarationDoc
                     + signingReason);
         }
 
-        if (capacity == DeclarantCapacity.AUTHORIZED_PERSON) {
+        if (declaration.capacity() == DeclarantCapacity.AUTHORIZED_PERSON) {
             reviewSubmission.markUnderReview(registryRecordId, actor);
             reviewNote.ifPresent(note -> notifySigningReview(registryRecordId, note, actor));
             return Outcome.underReview("декларацията е подадена от упълномощено лице — длъжностното лице ще провери пълномощното"
@@ -357,9 +384,9 @@ public class DeclarationService implements SubmitDeclaration, ListDeclarationDoc
      * реален spoof опит.
      */
     private SigningInfo requireLivingSubjects(RegistryIdentifier registryRecordId, RegistryRecord record,
-                                               Actor actor) {
-        String operatorRef = actor instanceof Actor.Person p ? p.identifier() : null;
-        LookupContext ctx = LookupContext.registration(registryRecordId, registryRecordId.asUuid().toString(), operatorRef);
+                                               UUID accountId, Actor actor) {
+        LookupContext ctx = LookupContext.registration(registryRecordId, registryRecordId.asUuid().toString(),
+                accountId.toString());
 
         List<String> terminalSubjects = new ArrayList<>();
         List<String> spoofedRepresentatives = new ArrayList<>();

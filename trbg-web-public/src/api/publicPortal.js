@@ -3,17 +3,15 @@ import { api } from "./client";
 export const publicPortal = {
   byRegistrationNumber: (number) =>
     api.get(`/api/v1/public/registry-entries?registrationNumber=${encodeURIComponent(number)}`),
-  byNationalId: (nationalId) =>
-    api.get(`/api/v1/public/registry-entries?nationalId=${encodeURIComponent(nationalId)}`),
   byRegistrationCode: (code) =>
     api.get(`/api/v1/public/registry-entries?registrationCode=${encodeURIComponent(code)}`),
-  /** Разширено търсене — комбинирани критерии (И). Празните полета не се изпращат. */
+  /** Разширено търсене — комбинирани критерии (И). POST, за да не попада ЕГН/ЛНЧ в адреса. */
   search: (params) => {
-    const qs = new URLSearchParams();
+    const body = {};
     Object.entries(params).forEach(([k, v]) => {
-      if (v != null && String(v).trim() !== "") qs.set(k, String(v).trim());
+      if (v != null && String(v).trim() !== "") body[k] = String(v).trim();
     });
-    return api.get(`/api/v1/public/registry-entries/search?${qs.toString()}`);
+    return api.post("/api/v1/public/registry-entries/search", body);
   },
   byPolicyAreaCode: (code) =>
     api.get(`/api/v1/public/registry-entries?policyAreaCode=${encodeURIComponent(code)}`),

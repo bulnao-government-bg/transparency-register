@@ -3,10 +3,13 @@ package bg.bulnao.trbg.m02.application;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.KeyStore;
 import java.security.cert.X509Certificate;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class SealCertificateProviderTest {
 
@@ -29,6 +32,26 @@ class SealCertificateProviderTest {
         SealCertificateProvider second = new SealCertificateProvider(keystorePath.toString(), "test-password");
 
         assertThat(second.certificate()).isEqualTo(firstCert);
+    }
+
+    @Test
+    void a_configured_keystore_must_exist_and_may_use_any_key_alias(@TempDir Path tempDir) throws Exception {
+        SealCertificateConfig config = new SealCertificateConfig();
+        Path missing = tempDir.resolve("missing.p12");
+        assertThatThrownBy(() -> config.sealCertificateProvider(missing.toString(), "p"))
+                .hasMessageContaining("missing.p12");
+        assertThat(missing).doesNotExist();
+
+        SealCertificateProvider source = new SealCertificateProvider(tempDir.resolve("a.p12").toString(), "p");
+        KeyStore issued = KeyStore.getInstance("PKCS12");
+        issued.load(null, null);
+        issued.setKeyEntry("name given by the issuer", source.privateKey(), "p".toCharArray(),
+                new X509Certificate[]{source.certificate()});
+        Path file = tempDir.resolve("issued.p12");
+        try (var out = Files.newOutputStream(file)) {
+            issued.store(out, "p".toCharArray());
+        }
+        assertThat(config.sealCertificateProvider(file.toString(), "p").certificate()).isEqualTo(source.certificate());
     }
 
     @Test

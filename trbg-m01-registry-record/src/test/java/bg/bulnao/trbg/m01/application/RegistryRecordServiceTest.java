@@ -98,6 +98,32 @@ class RegistryRecordServiceTest {
     }
 
     @Test
+    void approve_registers_only_a_record_awaiting_review() {
+        when(numberGenerator.next()).thenReturn(RegistrationNumber.generate(2026, "0500", 1, 1));
+        for (RegistrationStatus status : RegistrationStatus.values()) {
+            RegistryIdentifier id = RegistryIdentifier.generate();
+            when(repository.findById(id)).thenReturn(Optional.of(RegistryRecord.restore(id, EntryType.NATURAL_PERSON,
+                    naturalParticulars(), null, POLICY_AREAS, AREA_OF_INTEREST, DRAFT_ACTS, status, null, null, null, null)));
+            if (status == RegistrationStatus.UNDER_REVIEW) {
+                service.approve(id, ACTOR);
+            } else {
+                assertThatThrownBy(() -> service.approve(id, ACTOR)).as(status.name()).isInstanceOf(DomainException.class);
+            }
+        }
+        verify(repository, times(1)).save(any());
+    }
+
+    @Test
+    void corrections_need_instructions() {
+        RegistryIdentifier id = RegistryIdentifier.generate();
+        when(repository.findById(id)).thenReturn(Optional.of(RegistryRecord.restore(id, EntryType.NATURAL_PERSON,
+                naturalParticulars(), null, POLICY_AREAS, AREA_OF_INTEREST, DRAFT_ACTS, RegistrationStatus.UNDER_REVIEW,
+                null, null, null, null)));
+        assertThatThrownBy(() -> service.requestCorrections(id, " ", ACTOR)).isInstanceOf(DomainException.class);
+        verify(repository, never()).save(any());
+    }
+
+    @Test
     void submit_allows_second_active_paid_registration_for_a_different_principal() {
         Person principalPerson = new Person("EGN", "9876543210", "Петър", Optional.empty(), "Петров");
         Principal principal = new NaturalPersonPrincipal(principalPerson);

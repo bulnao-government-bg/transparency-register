@@ -1,5 +1,6 @@
 package bg.bulnao.trbg.m01.adapter.out.lookup;
 
+import bg.bulnao.trbg.kernel.BoundedHttp;
 import bg.bulnao.trbg.m01.port.out.PublicConsultationLookupPort;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -55,7 +56,8 @@ public class StrategyBgPublicConsultationAdapter implements PublicConsultationLo
                     .timeout(Duration.ofSeconds(5))
                     .GET()
                     .build();
-            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+            HttpResponse<String> response = BoundedHttp.send(httpClient, request,
+                    HttpResponse.BodyHandlers.ofString(), Duration.ofSeconds(8));
             if (response.statusCode() != 200) {
                 return Optional.empty();
             }

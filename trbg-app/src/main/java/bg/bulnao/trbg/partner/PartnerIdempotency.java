@@ -113,8 +113,7 @@ class PartnerIdempotency {
         }
     }
 
-    /** Изчиства записи над 48ч — ключът може да се преизползва след това. store.deleteOlderThan
-     * минава през derived delete (собствена транзакция), затова тук не трябва @Transactional. */
+    /** Изчиства записи над 48ч — ключът може да се преизползва след това. */
     @Scheduled(cron = "0 30 3 * * *")
     void purgeExpired() {
         store.deleteOlderThan(Instant.now().minus(RETENTION));

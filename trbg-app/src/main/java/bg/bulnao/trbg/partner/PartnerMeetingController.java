@@ -16,7 +16,9 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 /**
  * Партньорски API за протоколиране на срещи (чл. 10) от информационната система на
@@ -66,8 +68,8 @@ class PartnerMeetingController {
         return idempotency.apply(idempotencyKey, partner.clientId(), httpRequest, request,
                 request.operatorReference(), () -> {
             amendMeeting.amend(meeting.id(), request.meetingDate(), request.officialAttendees(),
-                    MeetingRequestMapper.toAttendees(request.attendees()), request.topic(), draftActReference(request),
-                    Optional.ofNullable(request.desiredImpact()),
+                    MeetingRequestMapper.toAttendees(request.attendees()), request.topic(),
+                    amendedDraftActReference(request, meeting), Optional.ofNullable(request.desiredImpact()),
                     Optional.ofNullable(request.previousMeetingNumber()).map(MeetingNumber::of),
                     partner.actor(request.operatorReference()));
             return new MeetingNumberResponse(meeting.meetingNumber().value());
@@ -98,10 +100,21 @@ class PartnerMeetingController {
                 r.actType(), r.actLink(), r.actDescription());
     }
 
+    /** Корекция без нито едно поле за акта пази записаното; поне едно подадено (и празен низ) замества всичките —
+     * иначе старият номер би останал до новия. */
+    static DraftActReference amendedDraftActReference(PartnerMeetingRequest r, Meeting meeting) {
+        boolean omitted = Stream.of(r.nationalAssemblySignature(), r.pokConsultationNumber(), r.actType(),
+                r.actLink(), r.actDescription()).allMatch(Objects::isNull);
+        return omitted ? meeting.draftActReference() : draftActReference(r);
+    }
+
     private MeetingView toView(Meeting m) {
         return new MeetingView(m.meetingNumber().value(), m.authorityBodyCode(), m.meetingDate(),
                 m.previousMeetingNumber().map(MeetingNumber::value).orElse(null), m.officialAttendees(), m.attendees(),
-                m.topic(), m.desiredImpact().orElse(null), findMeeting.registeredAt(m.id()).orElse(null));
+                m.topic(), m.draftActReference().nationalAssemblySignature().orElse(null),
+                m.draftActReference().pokConsultationNumber().orElse(null),
+                m.draftActReference().actType().orElse(null), m.draftActReference().actLink().orElse(null),
+                m.draftActReference().actDescription().orElse(null), m.desiredImpact().orElse(null), findMeeting.registeredAt(m.id()).orElse(null));
     }
 
     record PartnerMeetingRequest(LocalDate meetingDate, List<OfficialAttendee> officialAttendees,
@@ -116,6 +129,7 @@ class PartnerMeetingController {
 
     record MeetingView(String meetingNumber, String authorityBodyCode, LocalDate meetingDate, String previousMeetingNumber,
                         List<OfficialAttendee> officialAttendees, List<Attendee> attendees, String topic,
-                        String desiredImpact, Instant registeredAt) {
+                        String nationalAssemblySignature, String pokConsultationNumber, String actType,
+                        String actLink, String actDescription, String desiredImpact, Instant registeredAt) {
     }
 }

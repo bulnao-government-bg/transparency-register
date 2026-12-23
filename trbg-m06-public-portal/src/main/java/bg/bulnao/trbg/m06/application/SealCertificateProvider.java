@@ -21,7 +21,10 @@ import java.security.Security;
 import java.security.cert.X509Certificate;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Date;
+import java.util.List;
 
 /**
  * Временен self-signed сертификат за институционалния електронен печат — огледално на
@@ -53,8 +56,23 @@ class SealCertificateProvider {
                 try (FileInputStream in = new FileInputStream(file)) {
                     keyStore.load(in, keystorePassword.toCharArray());
                 }
-                this.privateKey = (PrivateKey) keyStore.getKey(ALIAS, keystorePassword.toCharArray());
-                this.certificate = (X509Certificate) keyStore.getCertificate(ALIAS);
+                // В издаден от доставчик .p12 името на ключа е друго — взима се единственият ключ.
+                String alias = ALIAS;
+                if (!keyStore.isKeyEntry(alias)) {
+                    List<String> keys = new ArrayList<>();
+                    for (String a : Collections.list(keyStore.aliases())) {
+                        if (keyStore.isKeyEntry(a)) {
+                            keys.add(a);
+                        }
+                    }
+                    if (keys.size() != 1) {
+                        throw new IllegalStateException("очаква се точно един ключ в " + keystorePath
+                                + ", а има " + keys.size());
+                    }
+                    alias = keys.get(0);
+                }
+                this.privateKey = (PrivateKey) keyStore.getKey(alias, keystorePassword.toCharArray());
+                this.certificate = (X509Certificate) keyStore.getCertificate(alias);
             } else {
                 KeyPair keyPair = generateKeyPair();
                 X509Certificate generatedCert = generateCertificate(keyPair);

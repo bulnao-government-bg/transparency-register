@@ -49,8 +49,8 @@ class ReportingServiceTest {
         Meeting meeting = meeting("ART5-001", LocalDate.now());
         JournalRecord meetingEvent = journalEntry(meeting.id(), "MeetingRegistered", Instant.now().minus(1, ChronoUnit.DAYS));
 
-        when(readJournal.findByEventTypesAndOccurredAtBetween(eq(List.of("RegistryRecordSubmitted")), any(), any()))
-                .thenReturn(List.of(journalEntry(RegistryIdentifier.generate(), "RegistryRecordSubmitted", Instant.now())));
+        when(readJournal.findByEventTypesAndOccurredAtBetween(eq(List.of("RegistrationUnderReview", "RegistryRecordRegistered")), any(), any()))
+                .thenReturn(List.of(journalEntry(RegistryIdentifier.generate(), "RegistrationUnderReview", Instant.now())));
         when(readJournal.findByEventTypesAndOccurredAtBetween(eq(List.of("MeetingRegistered")), any(), any()))
                 .thenReturn(List.of(meetingEvent));
         when(findMeeting.findById(meeting.id())).thenReturn(Optional.of(meeting));
@@ -72,10 +72,10 @@ class ReportingServiceTest {
     void statistics_cover_whole_sofia_days(LocalDate from, LocalDate to, Instant firstInside, Instant lastInside) {
         ReadJournal readJournal = mock(ReadJournal.class);
         List<JournalRecord> events = Stream.of(firstInside.minusSeconds(1), firstInside, lastInside, lastInside.plusSeconds(1))
-                .map(at -> journalEntry(RegistryIdentifier.generate(), "RegistryRecordSubmitted", at))
+                .map(at -> journalEntry(RegistryIdentifier.generate(), "RegistrationUnderReview", at))
                 .toList();
         // Като заявката в М12: двете граници са включително.
-        when(readJournal.findByEventTypesAndOccurredAtBetween(eq(List.of("RegistryRecordSubmitted")), any(), any()))
+        when(readJournal.findByEventTypesAndOccurredAtBetween(eq(List.of("RegistrationUnderReview", "RegistryRecordRegistered")), any(), any()))
                 .thenAnswer(inv -> events.stream()
                         .filter(e -> !e.occurredAt().isBefore(inv.getArgument(1))
                                 && !e.occurredAt().isAfter(inv.getArgument(2)))
@@ -83,6 +83,23 @@ class ReportingServiceTest {
         ReportingService service = new ReportingService(mock(ListReviewQueue.class), mock(FindMeeting.class), readJournal);
 
         assertThat(service.generate(from, to).submittedCount()).isEqualTo(2);
+    }
+
+    /** Повторно подаване след указания и последвалото вписване не са нови подавания. */
+    @Test
+    void a_record_is_counted_as_submitted_once_in_the_period_of_its_first_submission() {
+        ReadJournal readJournal = mock(ReadJournal.class);
+        RegistryIdentifier earlier = RegistryIdentifier.generate();
+        RegistryIdentifier inside = RegistryIdentifier.generate();
+        when(readJournal.findByEventTypesAndOccurredAtBetween(
+                eq(List.of("RegistrationUnderReview", "RegistryRecordRegistered")), any(), any())).thenReturn(List.of(
+                journalEntry(earlier, "RegistrationUnderReview", Instant.parse("2026-06-20T10:00:00Z")),
+                journalEntry(inside, "RegistrationUnderReview", Instant.parse("2026-07-02T10:00:00Z")),
+                journalEntry(earlier, "RegistryRecordRegistered", Instant.parse("2026-07-03T10:00:00Z")),
+                journalEntry(inside, "RegistryRecordRegistered", Instant.parse("2026-07-04T10:00:00Z"))));
+        ReportingService service = new ReportingService(mock(ListReviewQueue.class), mock(FindMeeting.class), readJournal);
+
+        assertThat(service.generate(LocalDate.of(2026, 7, 1), LocalDate.of(2026, 7, 31)).submittedCount()).isEqualTo(1);
     }
 
     @Test

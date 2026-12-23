@@ -13,22 +13,24 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.security.saml2.core.Saml2X509Credential;
 import org.springframework.security.saml2.provider.service.web.authentication.OpenSaml5AuthenticationRequestResolver;
 import org.springframework.security.saml2.provider.service.web.authentication.Saml2AuthenticationRequestResolver;
-import org.springframework.security.saml2.provider.service.registration.InMemoryRelyingPartyRegistrationRepository;
 import org.springframework.security.saml2.provider.service.registration.RelyingPartyRegistration;
 import org.springframework.security.saml2.provider.service.registration.RelyingPartyRegistrationRepository;
 import org.springframework.security.saml2.provider.service.registration.RelyingPartyRegistrations;
 
 import java.io.FileReader;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.net.URI;
+import java.net.URLConnection;
 import java.security.PrivateKey;
 import java.security.Security;
 import java.security.cert.X509Certificate;
 
 /**
  * Свързва {@link EauthProperties} и — само при {@code trbg.eauth.mode=saml} — регистрира
- * реалната SAML2 SP интеграция с еАвт 2.0. И двата beans тук докосват мрежата
- * ({@link RelyingPartyRegistrations#fromMetadataLocation} тегли IdP метадатата по HTTP при
- * стартиране), затова са изрично условни — dev/mock деплойментите не правят нито един network
+ * реалната SAML2 SP интеграция с еАвт 2.0. Метадатата на IdP се тегли по HTTP (виж
+ * {@link EauthRegistrationRepository}), затова beans-ите са изрично условни — dev/mock деплойментите не правят нито един network
  * call заради тях.
  *
  * <p>ACS адресът е фиксиран от регистрацията пред ДАЕУ ({@code .../login/saml2/sso/eauth}) за
@@ -49,18 +51,38 @@ public class EauthSamlConfig {
                     + "), но липсва IdP metadata URL — задайте TRBG_EAUTH_" + props.environment()
                     + "_IDP_METADATA_URL.");
         }
-        RelyingPartyRegistration.Builder builder = RelyingPartyRegistrations
-                .fromMetadataLocation(env.idpMetadataUrl())
+        // Извън зареждането: грешна настройка на ключа спира старта, недостъпна еАвт — не.
+        Saml2X509Credential signingCredential = env.signAuthnRequest() ? loadSigningCredential(env) : null;
+        return new EauthRegistrationRepository(() -> registration(props, signingCredential));
+    }
+
+    private static RelyingPartyRegistration registration(EauthProperties props, Saml2X509Credential signingCredential) {
+        RelyingPartyRegistration.Builder builder = metadata(props.active().idpMetadataUrl())
                 .registrationId("eauth")
                 .assertionConsumerServiceLocation("{baseUrl}/login/saml2/sso/{registrationId}");
         if (props.spEntityId() != null && !props.spEntityId().isBlank()) {
             builder.entityId(props.spEntityId());
         }
-        if (env.signAuthnRequest()) {
-            Saml2X509Credential signingCredential = loadSigningCredential(env);
+        if (signingCredential != null) {
             builder.signingX509Credentials(credentials -> credentials.add(signingCredential));
+            // Само с ключа Spring подписва единствено ако метадатата на IdP носи WantAuthnRequestsSigned.
+            builder.authnRequestsSigned(true);
         }
-        return new InMemoryRelyingPartyRegistrationRepository(builder.build());
+        return builder.build();
+    }
+
+    /** Не {@code fromMetadataLocation}: то няма таймаут и замлъкнал сървър би спрял старта и планираните задачи. */
+    private static RelyingPartyRegistration.Builder metadata(String location) {
+        try {
+            URLConnection connection = URI.create(location).toURL().openConnection();
+            connection.setConnectTimeout(10_000);
+            connection.setReadTimeout(10_000);
+            try (InputStream in = connection.getInputStream()) {
+                return RelyingPartyRegistrations.fromMetadata(in);
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     @Bean

@@ -18,6 +18,7 @@ import bg.bulnao.trbg.m08.port.in.ManageUserAccounts;
 import bg.bulnao.trbg.m08.port.in.RegisterUserAccount;
 import bg.bulnao.trbg.m08.port.out.SignupDecisionNotifierPort;
 import bg.bulnao.trbg.m08.port.out.UserAccountRepository;
+import bg.bulnao.trbg.m08.port.out.UserAccountSummary;
 import bg.bulnao.trbg.m12.port.in.AppendJournalEntry;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -67,9 +68,8 @@ public class UserAccountService implements RegisterUserAccount, ManageUserAccoun
     }
 
     @Override
-    public List<UserAccount> list(RegistrationStatus statusFilter) {
-        return statusFilter == null ? userAccountRepository.findAll()
-                : userAccountRepository.findByRegistrationStatus(statusFilter);
+    public List<UserAccountSummary> list(RegistrationStatus statusFilter) {
+        return userAccountRepository.findSummaries(statusFilter);
     }
 
     @Override

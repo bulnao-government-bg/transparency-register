@@ -9,11 +9,8 @@ export const registryLookups = {
   commercialRegister: (eik) =>
     api.get(`/api/v1/registry-lookups/commercial-register?eik=${encodeURIComponent(eik)}`, { auth: true }),
   naturalPerson: (identifier, identifierType) =>
-    api.get(
-      `/api/v1/registry-lookups/natural-person?identifier=${encodeURIComponent(identifier)}` +
-        `&identifierType=${encodeURIComponent(identifierType)}`,
-      { auth: true },
-    ),
+    // POST, за да не попада ЕГН/ЛНЧ в адреса.
+    api.post("/api/v1/registry-lookups/natural-person", { identifier, identifierType }, { auth: true }),
   publicConsultation: (number) =>
     api.get(`/api/v1/registry-lookups/public-consultations?number=${encodeURIComponent(number)}`, { auth: true }),
   parliamentBill: (signature) =>

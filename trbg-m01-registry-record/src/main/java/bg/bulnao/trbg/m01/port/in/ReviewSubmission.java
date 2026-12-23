@@ -2,6 +2,7 @@ package bg.bulnao.trbg.m01.port.in;
 
 import bg.bulnao.trbg.kernel.Actor;
 import bg.bulnao.trbg.kernel.RegistryIdentifier;
+import bg.bulnao.trbg.m01.domain.RegistrationNumber;
 
 /**
  * Служебни действия на длъжностните лица по чл. 3 от Наредбата върху вписване
@@ -14,6 +15,9 @@ public interface ReviewSubmission {
 
     /** Поставяне в проверка при вписване чрез упълномощено лице (чл. 7, ал. 1). */
     void markUnderReview(RegistryIdentifier id, Actor actor);
+
+    /** Одобряване и вписване след преглед (чл. 7, ал. 1) — само партида, която очаква преглед. */
+    RegistrationNumber approve(RegistryIdentifier id, Actor actor);
 
     /** Указания за отстраняване на нередовности (чл. 7, ал. 2). */
     void requestCorrections(RegistryIdentifier id, String instructions, Actor actor);

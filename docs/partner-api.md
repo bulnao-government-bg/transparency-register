@@ -68,10 +68,18 @@ grant_type=client_credentials
   "topic": "...",
   "actType": null, "actLink": null, "actDescription": null,
   "nationalAssemblySignature": null, "pokConsultationNumber": null,
-  "desiredImpact": null, "previousMeetingNumber": null,
+  "desiredImpact": "...", "previousMeetingNumber": null,
   "operatorReference": null
 }
 ```
+
+**Задължителни полета** (и при `/amend`): `meetingDate`; поне един в `officialAttendees` с `position`, всички с
+`fullName`; поне един в `attendees`, всички с `fullName` и `email`; `topic`; `desiredImpact`. Липсващо или празно
+поле → `400` със съобщение кое липсва.
+
+**Данни за акта при `/amend`** (`actType`, `actLink`, `actDescription`, `nationalAssemblySignature`,
+`pokConsultationNumber`): ако не подадете нито едно от петте, записаните остават. Ако подадете поне едно, петте се
+заменят заедно — подайте всички, които трябва да останат. Празен низ изчиства. `GET` на среща връща и петте полета.
 
 `POST /draft-acts`: `{ actType, identifier?, title?, publicationUrl, operatorReference? }`.
 `link-meeting`: `{ meetingNumber, operatorReference? }`. Пълна OpenAPI схема — предстои.

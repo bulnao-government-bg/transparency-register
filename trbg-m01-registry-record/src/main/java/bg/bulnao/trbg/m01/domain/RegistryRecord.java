@@ -165,6 +165,9 @@ public final class RegistryRecord {
     /** Указания за отстраняване на нередовности (чл. 7, ал. 2 от Наредбата). */
     public CorrectionsRequested requestCorrections(String instructions, Actor actor) {
         requireStatus(RegistrationStatus.UNDER_REVIEW);
+        if (instructions == null || instructions.isBlank()) {
+            throw new DomainException("Въведете указания за отстраняване на нередовностите.");
+        }
         this.status = RegistrationStatus.CORRECTIONS_REQUESTED;
         return new CorrectionsRequested(UUID.randomUUID(), id, Instant.now(), actor, instructions);
     }

@@ -103,11 +103,11 @@ export default function EntityIdentityFields({ value, onChange, onLookupResult }
         setLiquidation(null);
         setLookupState("not-found");
       }
-    } catch {
+    } catch (err) {
       if (outdated()) return;
       setTerminal(false);
       setLiquidation(null);
-      setLookupState("error");
+      setLookupState(err.status === 429 ? "limited" : "error");
     }
   }
 
@@ -155,6 +155,11 @@ export default function EntityIdentityFields({ value, onChange, onLookupResult }
           )}
           {lookupState === "error" && (
             <span className="lookup-hint lookup-hint-warn">ТР/Булстат не е достъпен в момента — опитайте отново.</span>
+          )}
+          {lookupState === "limited" && (
+            <span className="lookup-hint lookup-hint-warn">
+              Достигнат е лимитът от 30 справки по ЕИК на час — опитайте отново по-късно.
+            </span>
           )}
           {lookupState === "found" && !terminal && (
             <span className="lookup-hint lookup-hint-ok">Данните са извлечени.</span>

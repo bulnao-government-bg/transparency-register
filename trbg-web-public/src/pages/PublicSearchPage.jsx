@@ -54,10 +54,10 @@ export default function PublicSearchPage() {
     try {
       // Бързо търсене — без избор на критерий: търси по име/наименование, а за
       // числова заявка проверява и за точен регистрационен номер и ЕИК.
-      const calls = [publicPortal.searchByName(q).catch(() => [])];
+      const calls = [publicPortal.searchByName(q)];
       if (/^\d+$/.test(q)) {
-        calls.push(publicPortal.byRegistrationNumber(q).catch(() => []));
-        calls.push(publicPortal.byRegistrationCode(q).catch(() => []));
+        calls.push(publicPortal.byRegistrationNumber(q));
+        calls.push(publicPortal.byRegistrationCode(q));
       }
       const all = (await Promise.all(calls)).flat().filter(Boolean);
       const seen = new Set();
@@ -65,8 +65,8 @@ export default function PublicSearchPage() {
         (r) => r.registrationNumber && !seen.has(r.registrationNumber) && seen.add(r.registrationNumber),
       );
       setResults(merged);
-    } catch (err) {
-      setError(err.message);
+    } catch {
+      setError("Търсенето не може да се изпълни в момента. Опитайте отново след малко.");
       setResults(null);
     } finally {
       setLoading(false);

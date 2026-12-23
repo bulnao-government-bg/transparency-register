@@ -73,6 +73,9 @@ server {
     # Не се застъпва със 404 блока по-горе; същите proxy_* като location /.
     location ~ ^/api/v1/registry-records/[^/]+/(declaration|deregistration-request/submit)$ {
         client_max_body_size 100m;
+        # Подаването чака RegiX (до 20 s на справка) и OCSP/CRL за всяко лице по партидата; при 60 s по
+        # подразбиране потребителят вижда 504, а подаването може да е записано.
+        proxy_read_timeout 180s;
         limit_req zone=public burst=40 nodelay;
         proxy_set_header X-Internal-Gateway "${TRBG_INTERNAL_GATEWAY_SECRET}";
         proxy_set_header X-Client-Cert-Subject "";

@@ -6,14 +6,15 @@ import org.springframework.security.saml2.provider.service.authentication.Abstra
 import org.springframework.security.saml2.provider.service.web.Saml2AuthenticationRequestRepository;
 import org.springframework.stereotype.Component;
 
-import java.nio.charset.StandardCharsets;
+import javax.xml.stream.XMLInputFactory;
+import javax.xml.stream.XMLStreamException;
+import javax.xml.stream.XMLStreamReader;
+import java.io.ByteArrayInputStream;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /**
  * Пази изпратения AuthnRequest в паметта по неговото {@code ID}, а не в HTTP сесия (подразбиращото
@@ -36,8 +37,6 @@ public class EauthInMemoryAuthenticationRequestRepository
     /** Атрибут на ACS заявката, в който {@link #loadAuthenticationRequest} оставя state-а на този вход. */
     public static final String STATE_ATTRIBUTE = EauthInMemoryAuthenticationRequestRepository.class.getName() + ".state";
     private static final int MAX_STATE_LENGTH = 128;
-    private static final Pattern IN_RESPONSE_TO =
-            Pattern.compile("<(?:[\\w.-]+:)?Response\\b[^>]*?\\bInResponseTo=\"([^\"]+)\"");
 
     private final Map<String, Entry> byRequestId = new ConcurrentHashMap<>();
 
@@ -84,16 +83,22 @@ public class EauthInMemoryAuthenticationRequestRepository
         return entry == null || entry.expiresAt().isBefore(Instant.now()) ? null : entry.request();
     }
 
+    /** Чете само кореновия елемент: ACS е анонимен и още нищо не е проверено, затова не се обхожда целият
+     * отговор (търсене с регулярен израз отнемаше време, растящо квадратично с размера). */
     private static String inResponseTo(HttpServletRequest request) {
         String samlResponse = request.getParameter("SAMLResponse");
         if (samlResponse == null || samlResponse.isBlank()) {
             return null;
         }
         try {
-            String xml = new String(Base64.getMimeDecoder().decode(samlResponse), StandardCharsets.UTF_8);
-            Matcher matcher = IN_RESPONSE_TO.matcher(xml);
-            return matcher.find() ? matcher.group(1) : null;
-        } catch (IllegalArgumentException e) {
+            XMLInputFactory factory = XMLInputFactory.newDefaultFactory();
+            factory.setProperty(XMLInputFactory.SUPPORT_DTD, false);
+            factory.setProperty(XMLInputFactory.IS_SUPPORTING_EXTERNAL_ENTITIES, false);
+            XMLStreamReader reader = factory.createXMLStreamReader(
+                    new ByteArrayInputStream(Base64.getMimeDecoder().decode(samlResponse)));
+            reader.nextTag(); // отказва и DOCTYPE
+            return "Response".equals(reader.getLocalName()) ? reader.getAttributeValue(null, "InResponseTo") : null;
+        } catch (IllegalArgumentException | XMLStreamException e) {
             return null;
         }
     }

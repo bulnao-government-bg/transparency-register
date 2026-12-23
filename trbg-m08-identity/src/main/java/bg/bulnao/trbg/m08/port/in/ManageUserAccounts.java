@@ -1,5 +1,6 @@
 package bg.bulnao.trbg.m08.port.in;
 
+import bg.bulnao.trbg.m08.port.out.UserAccountSummary;
 import bg.bulnao.trbg.kernel.Actor;
 import bg.bulnao.trbg.m08.domain.RegistrationStatus;
 import bg.bulnao.trbg.m08.domain.UserAccount;
@@ -14,7 +15,7 @@ import java.util.UUID;
  */
 public interface ManageUserAccounts {
 
-    List<UserAccount> list(RegistrationStatus statusFilter);
+    List<UserAccountSummary> list(RegistrationStatus statusFilter);
 
     UserAccount approve(UUID accountId, Actor actor);
 

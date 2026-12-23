@@ -19,8 +19,9 @@ import {
  * AddDraftActsPage остават непроменени) — прави "Допълнителна информация" read-only, докато
  * lookup-ът е попълнил линка автоматично (само за М04's "Вписване на среща" стъпка 5 и
  * DraftActsPage.jsx засега — изрично opt-in per-употреба).
+ * {@code linkRequired} — сървърът не приема акт без линк (DraftActsPage). {@code noLinkHint} — какво се губи без него.
  */
-export default function DraftActRow({ d, onUpdate, onRemove, canRemove, onIdBlur, lockDescriptionOnAutoFill = false }) {
+export default function DraftActRow({ d, onUpdate, onRemove, canRemove, onIdBlur, lockDescriptionOnAutoFill = false, linkRequired = false, noLinkHint }) {
   const isSearchable = d.actType === ACT_TYPE_CONSULTATION || d.actType === ACT_TYPE_PARLIAMENT_SIGNATURE;
   const isAutoFilled = isSearchable && d.lookupState === "found";
 
@@ -67,10 +68,12 @@ export default function DraftActRow({ d, onUpdate, onRemove, canRemove, onIdBlur
       <div className="draft-act-link-row">
         <input
           className={`draft-act-link${isAutoFilled ? " field-ok" : ""}`}
-          placeholder="Линк към страницата (по избор)"
+          placeholder={linkRequired ? "Линк към страницата" : "Линк към страницата (по избор)"}
           value={d.actLink}
           onChange={(e) => onUpdate("actLink", e.target.value)}
-          readOnly={isSearchable}
+          readOnly={isAutoFilled || d.lookupState === "loading"}
+          required={linkRequired}
+          aria-label="Линк към страницата на акта"
         />
         <button
           type="button"
@@ -82,6 +85,9 @@ export default function DraftActRow({ d, onUpdate, onRemove, canRemove, onIdBlur
           Отвори ↗
         </button>
       </div>
+      {noLinkHint && d.actType && !d.actLink && d.lookupState !== "loading" && (
+        <span className="lookup-hint lookup-hint-warn">{noLinkHint}</span>
+      )}
 
       <textarea
         className={`draft-act-description${isAutoFilled ? " field-ok" : ""}`}
@@ -97,18 +103,18 @@ export default function DraftActRow({ d, onUpdate, onRemove, canRemove, onIdBlur
       )}
       {d.actType === ACT_TYPE_CONSULTATION && d.lookupState === "not-found" && (
         <span className="lookup-hint lookup-hint-warn">
-          Не е намерена консултация с този номер — проверете идентификатора.
+          Не е намерена консултация с този номер — проверете идентификатора или попълнете линка ръчно.
         </span>
       )}
       {d.actType === ACT_TYPE_CONSULTATION && d.lookupState === "error" && (
-        <span className="lookup-hint lookup-hint-warn">Порталът за обществени консултации не е достъпен в момента.</span>
+        <span className="lookup-hint lookup-hint-warn">Порталът за обществени консултации не е достъпен в момента — попълнете линка ръчно.</span>
       )}
       {d.actType === ACT_TYPE_PARLIAMENT_SIGNATURE && d.lookupState === "loading" && (
         <span className="lookup-hint">Търсене в parliament.bg...</span>
       )}
       {d.actType === ACT_TYPE_PARLIAMENT_SIGNATURE && d.lookupState === "not-found" && (
         <span className="lookup-hint lookup-hint-warn">
-          Не е намерен законопроект с тази сигнатура — проверете идентификатора.
+          Не е намерен законопроект с тази сигнатура — проверете идентификатора или попълнете линка ръчно.
         </span>
       )}
       {d.actType === ACT_TYPE_PARLIAMENT_SIGNATURE && d.lookupState === "error" && (

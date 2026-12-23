@@ -43,7 +43,7 @@ import java.util.UUID;
  * <p>Генерирането на PDF (Приложение А дизайн) е скъпата стъпка — затова се прави само
  * веднъж на реална промяна: ако последното издадено удостоверение на партидата има снимка,
  * идентична на сегашната, {@code issueFor} го връща непроменено (същия verification_code,
- * същия PDF), вместо да издаде ново.
+ * същия PDF), вместо да издаде ново. След смяна на електронния печат се издава ново.
  *
  * <p>Генерираният PDF носи реален PAdES подпис (виж {@link CertificatePdfSigner}) с временния
  * self-signed сертификат на институционалния електронен печат — визуалната печат-кутия в
@@ -107,7 +107,8 @@ public class CertificateService implements IssueCertificate {
         journal.lockChain(record.id());
         PublicRegistryEntry snapshot = PublicPortalService.toPublicEntry(record);
         Optional<CertificateOfRegistration> latest = repository.findLatestByRegistryRecordId(record.id());
-        if (latest.isPresent() && latest.get().snapshot().withoutLifecycle().equals(snapshot.withoutLifecycle()) && latest.get().document() != null) {
+        if (latest.isPresent() && latest.get().snapshot().withoutLifecycle().equals(snapshot.withoutLifecycle()) && latest.get().document() != null
+                && certificatePdfSigner.isSealedWithCurrentCertificate(latest.get().document())) {
             return latest.get();
         }
 

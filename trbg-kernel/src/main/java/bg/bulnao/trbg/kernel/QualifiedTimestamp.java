@@ -28,6 +28,11 @@ public record QualifiedTimestamp(Instant timestamp, String issuer, byte[] tokenR
         return new QualifiedTimestamp(timestamp, "trbg-dev-mock-tsa", null);
     }
 
+    /** Без времеви печат — само часът на сървъра. */
+    public static QualifiedTimestamp none(Instant timestamp) {
+        return new QualifiedTimestamp(timestamp, "none", null);
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) {

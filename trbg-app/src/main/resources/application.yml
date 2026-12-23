@@ -95,6 +95,11 @@ trbg:
     # true (реален деплой зад nginx с КЕП) → вътрешните роли НЕ влизат през eAuth,
     # само с клиентски сертификат (CertAuthController). false (текущ деплой) → eAuth работи.
     cert-only: ${TRBG_BACKOFFICE_CERT_ONLY:false}
+  admin:
+    # Първият администратор: активира началния акаунт admin, докато е с измисленото ЕГН от миграциите.
+    # Личните данни стоят само в .env — виж docs/backoffice-cert-auth.md § 2.6.
+    person-identifier: ${TRBG_ADMIN_PERSON_IDENTIFIER:}
+    full-name: ${TRBG_ADMIN_FULL_NAME:}
   break-glass:
     # Авариен служебен достъп при недостъпна КЕП инфраструктура — виж docs/backoffice-cert-auth.md § 2.5.
     # Празен token или admin-username → изключен. Приема се САМО от loopback.
@@ -110,6 +115,15 @@ trbg:
     # задайте TRBG_REGISTRY_EBK_CODE, ако регистърът се стопанисва от друга
     # администрация или официалният код бъде потвърден различен.
     ebk-code: ${TRBG_REGISTRY_EBK_CODE:0500}
+  journal:
+    # Времеви печат върху записите в одитния журнал. false → само часът на сървъра (издател "none");
+    # true → пробен доставчик с ERROR в лога, реален още не е свързан.
+    timestamp-enabled: ${TRBG_JOURNAL_TIMESTAMP_ENABLED:false}
+  seal:
+    # Електронният печат върху декларациите и удостоверенията (PKCS12 с един ключ). Празен път → самоподписан,
+    # генериран в ./data/seal.p12, с ERROR в лога при всеки старт. Зададен, но липсващ файл → отказ да стартира.
+    keystore-path: ${TRBG_SEAL_KEYSTORE_PATH:}
+    keystore-password: ${TRBG_SEAL_KEYSTORE_PASSWORD:}
   public:
     # Origin-ът на публичния уеб интерфейс (trbg-web-public) — вгражда се в удостоверението
     # (chl. 1, ал. 1, т. 1 от Наредбата) като QR код + текстов линк за проверка на вписването

@@ -92,6 +92,17 @@ class JournalPostgresTest {
         assertThat(readJournal.verifyIntegrity(aggregate)).isTrue();
     }
 
+    /** Хешът е върху записаните стойности: и трите вида извършител трябва да се прочетат обратно същите. */
+    @Test
+    void every_kind_of_actor_survives_the_round_trip() {
+        RegistryIdentifier aggregate = RegistryIdentifier.generate();
+        for (Actor actor : new Actor[]{new Actor.Person("1234567890", Actor.Role.ADMINISTRATOR),
+                new Actor.InstitutionSystem("1000"), Actor.AutomatedSystem.TRBG}) {
+            journal.append(event(aggregate, actor), "{}");
+        }
+        assertThat(readJournal.verifyIntegrity(aggregate)).isTrue();
+    }
+
     /** Старият път на запис: хеш върху наносекунди, колоната сама закръгля. Границите на остатъка. */
     @ParameterizedTest
     @ValueSource(ints = {1, 100, 499, 500, 501, 700, 999, 123_456_499, 123_456_500, 999_999_499, 999_999_500, 999_999_999})
@@ -115,12 +126,16 @@ class JournalPostgresTest {
     }
 
     private static DomainEvent event(RegistryIdentifier aggregate) {
+        return event(aggregate, Actor.AutomatedSystem.TRBG);
+    }
+
+    private static DomainEvent event(RegistryIdentifier aggregate, Actor actor) {
         UUID eventId = UUID.randomUUID();
         return new DomainEvent() {
             @Override public UUID eventId() { return eventId; }
             @Override public RegistryIdentifier aggregateId() { return aggregate; }
             @Override public Instant occurredAt() { return Instant.now(); }
-            @Override public Actor actor() { return Actor.AutomatedSystem.TRBG; }
+            @Override public Actor actor() { return actor; }
             @Override public String eventType() { return "JournalConcurrencyTestEvent"; }
         };
     }

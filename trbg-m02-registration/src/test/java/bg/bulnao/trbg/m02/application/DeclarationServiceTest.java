@@ -28,6 +28,7 @@ import bg.bulnao.trbg.m10.port.out.EmailSenderPort;
 import bg.bulnao.trbg.m12.port.in.AppendJournalEntry;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.transaction.PlatformTransactionManager;
 
 import java.time.Instant;
 import java.util.Arrays;
@@ -44,6 +45,7 @@ import static org.mockito.Mockito.*;
 
 class DeclarationServiceTest {
 
+    private static final UUID ACCOUNT = UUID.randomUUID();
     private static final Actor ACTOR = Actor.AutomatedSystem.TRBG;
     private static final String IVAN = "1234567890";
     private static final String PETAR = "1111111111";
@@ -64,11 +66,12 @@ class DeclarationServiceTest {
         final SendNotification notification = mock(SendNotification.class);
         final LookupRegistrySubject lookup = mock(LookupRegistrySubject.class);
         final EmailSenderPort email = mock(EmailSenderPort.class);
+        final FindRegistryRecord find = mock(FindRegistryRecord.class);
+        final PlatformTransactionManager transactions = mock(PlatformTransactionManager.class);
         final DeclarationService service;
 
         Fx(RegistryRecord record, String alertTo) {
             this.record = record;
-            FindRegistryRecord find = mock(FindRegistryRecord.class);
             when(find.findById(record.id())).thenReturn(Optional.of(record));
             when(validation.signedRevision(any())).thenAnswer(i -> i.getArgument(0));
             when(validation.validate(any(), any(), any(), any()))
@@ -80,11 +83,18 @@ class DeclarationServiceTest {
             when(lookup.checkEntityAlive(any(), any(), any()))
                     .thenReturn(new LookupRegistrySubject.EntityStatus(SubjectStatus.OK, false, List.of()));
             service = new DeclarationService(validation, find, complete, review, declarations, seals, journal,
-                    notification, lookup, email, readJournal, alertTo);
+                    notification, lookup, email, readJournal, transactions, alertTo);
         }
 
         Fx(RegistryRecord record) {
             this(record, "");
+        }
+
+        /** Към RegiX отива номерът на акаунта, не ЕГН на подателя. */
+        void verifyRegixOperator() {
+            var ctx = org.mockito.ArgumentCaptor.forClass(bg.bulnao.trbg.m09.domain.LookupContext.class);
+            verify(lookup).checkPersonAlive(any(), any(), ctx.capture(), any());
+            assertThat(ctx.getValue().operatorReference()).isEqualTo(ACCOUNT.toString());
         }
 
         Fx entity(SigningInfo info, String... ids) {
@@ -95,7 +105,7 @@ class DeclarationServiceTest {
 
         Outcome submit(DeclarantCapacity cap, Optional<byte[]> auth, List<Attachment> att, String... signers) {
             var decls = Arrays.stream(signers).map(s -> new SignedDeclaration(s, DOC)).toList();
-            return service.submit(record.id(), cap, "Име", "ЕГН", decls, auth, att, ACTOR);
+            return service.submit(record.id(), cap, "Име", "ЕГН", decls, auth, att, ACCOUNT, ACTOR);
         }
 
         Outcome self(String... signers) {
@@ -117,6 +127,45 @@ class DeclarationServiceTest {
 
     private static Fx twoReps(SigningInfo info) {
         return new Fx(legalEntityRecord(List.of(IVAN_P, PETAR_P))).entity(info, IVAN, PETAR);
+    }
+
+    // ---- мрежови извиквания извън транзакцията ----
+
+    @Test
+    void regix_and_signature_checks_run_before_the_transaction_starts() {
+        Fx fx = new Fx(naturalPersonRecord(RegistrationStatus.DRAFT));
+        fx.self(IVAN);
+        fx.verifyRegixOperator();
+        var order = inOrder(fx.lookup, fx.validation, fx.transactions, fx.journal, fx.declarations);
+        order.verify(fx.lookup).checkPersonAlive(any(), any(), any(), any());
+        order.verify(fx.validation).validate(any(), any(), any(), any());
+        order.verify(fx.transactions).getTransaction(any());
+        order.verify(fx.journal).lockChain(fx.record.id());
+        order.verify(fx.declarations).save(any());
+        order.verify(fx.transactions).commit(any());
+    }
+
+    @Test
+    void refuses_when_the_record_was_changed_during_the_checks() {
+        Fx fx = new Fx(naturalPersonRecord(RegistrationStatus.DRAFT));
+        RegistryRecord changed = mock(RegistryRecord.class);
+        when(changed.status()).thenReturn(RegistrationStatus.DRAFT);
+        when(changed.lastModifiedAt()).thenReturn(Instant.now());
+        when(fx.find.findById(fx.record.id())).thenReturn(Optional.of(fx.record), Optional.of(changed));
+        assertThatThrownBy(() -> fx.self(IVAN)).isInstanceOf(DomainException.class).hasMessageContaining("променена");
+        verify(fx.declarations, never()).save(any());
+        verifyNoInteractions(fx.complete, fx.review);
+    }
+
+    @Test
+    void refuses_when_the_record_was_registered_or_deleted_during_the_checks() {
+        for (Optional<RegistryRecord> now : List.of(Optional.<RegistryRecord>empty(),
+                Optional.of(naturalPersonRecord(RegistrationStatus.REGISTERED)))) {
+            Fx fx = new Fx(naturalPersonRecord(RegistrationStatus.DRAFT));
+            when(fx.find.findById(fx.record.id())).thenReturn(Optional.of(fx.record), now);
+            assertThatThrownBy(() -> fx.self(IVAN)).isInstanceOf(DomainException.class).hasMessageContaining("променена");
+            verify(fx.declarations, never()).save(any());
+        }
     }
 
     // ---- ФЛ ----
@@ -385,7 +434,7 @@ class DeclarationServiceTest {
         Fx fx = twoReps(severally());
         var decls = List.of(new SignedDeclaration(IVAN, "GIF89a".getBytes()));
         assertThatThrownBy(() -> fx.service.submit(fx.record.id(), DeclarantCapacity.LEGAL_REPRESENTATIVE, "Име", "ЕГН",
-                decls, Optional.empty(), List.of(), ACTOR))
+                decls, Optional.empty(), List.of(), ACCOUNT, ACTOR))
                 .isInstanceOf(DomainException.class).hasMessageContaining("PDF");
         verify(fx.declarations, never()).save(any());
     }
@@ -397,7 +446,7 @@ class DeclarationServiceTest {
         System.arraycopy("%PDF-".getBytes(), 0, big, 0, 5);
         var decls = List.of(new SignedDeclaration(IVAN, big));
         assertThatThrownBy(() -> fx.service.submit(fx.record.id(), DeclarantCapacity.LEGAL_REPRESENTATIVE, "Име", "ЕГН",
-                decls, Optional.empty(), List.of(), ACTOR))
+                decls, Optional.empty(), List.of(), ACCOUNT, ACTOR))
                 .isInstanceOf(DomainException.class).hasMessageContaining("10 MB");
         verify(fx.declarations, never()).save(any());
     }
@@ -488,9 +537,9 @@ class DeclarationServiceTest {
         Fx fx = twoReps(severally());
         var decls = List.of(new SignedDeclaration(IVAN, DOC));
         assertThat(fx.service.submit(fx.record.id(), DeclarantCapacity.LEGAL_REPRESENTATIVE, "Име", "ЕГН", decls,
-                Optional.empty(), null, ACTOR).status()).isEqualTo(Status.REGISTERED);
+                Optional.empty(), null, ACCOUNT, ACTOR).status()).isEqualTo(Status.REGISTERED);
         assertThat(fx.service.submit(fx.record.id(), DeclarantCapacity.LEGAL_REPRESENTATIVE, "Име", "ЕГН", decls,
-                Optional.empty(), List.of(new Attachment(null, "%PDF-1.7 x".getBytes())), ACTOR).status())
+                Optional.empty(), List.of(new Attachment(null, "%PDF-1.7 x".getBytes())), ACCOUNT, ACTOR).status())
                 .isEqualTo(Status.REGISTERED);
     }
 

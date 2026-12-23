@@ -6,8 +6,8 @@
 # Служебна (клиентски КЕП) е или на :443 със собствено име (TRBG_BACKOFFICE_HOSTNAME, SNI), или на отделен
 # порт :8081; партньорска (:8082) остава по порт, докато не получи собствен домейн.
 #
-# ЗАМЕНЯ scripts/pull-and-run.sh СЛЕД валидиран cutover. Дотогава старият скрипт
-# остава работещ за rollback. Пълен runbook: docs/deploy-cutover-3-planes.md.
+# Замени scripts/pull-and-run.sh. Пълен runbook: docs/deploy-cutover-3-planes.md;
+# връщане към предишна версия: docs/backup-restore.md.
 #
 # Предпоставки (еднократно, на хоста):
 #   - Docker Engine 20.10+
@@ -37,10 +37,15 @@ GW_IMAGE="trbg-gateway:local"
 GW_NAME="trbg-gateway"
 CERT_DIR="$REPO_ROOT/deploy/nginx/certs"
 
-# без .git (код, получен като архив) няма какво да се тегли
+# без .git (код, получен като архив) няма какво да се тегли; след `git checkout <версия>` няма клон и git pull
+# би спрял скрипта — стартира се точно избраната версия (docs/backup-restore.md, „Връщане към предишна версия“)
 if [[ -d .git ]]; then
-    echo "==> git pull (клон: $(git rev-parse --abbrev-ref HEAD))"
-    git pull --ff-only
+    if git symbolic-ref -q HEAD >/dev/null; then
+        echo "==> git pull (клон: $(git rev-parse --abbrev-ref HEAD))"
+        git pull --ff-only
+    else
+        echo "==> Избрана версия $(git log -1 --format='%h %s') — без git pull"
+    fi
 fi
 
 [[ -f .env ]] || { echo "!! .env липсва — cp .env.example .env и попълнете"; exit 1; }

@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useState } from "react";
 import FormError from "../components/FormError";
-import { useSearchParams } from "react-router-dom";
+import { useLocation, useSearchParams } from "react-router-dom";
 import { journal } from "../api/journal";
 import DateInput from "../components/DateInput";
 import { sofiaDayRange } from "../utils/dateFormat";
@@ -15,14 +15,15 @@ const PAGE_SIZE = 25;
  *
  * Филтрите, страницата и разгънатият запис живеят в URL — резултат от търсене трябва да
  * може да се bookmark-не/сподели между служители и да оцелее презареждане (форензичен
- * инструмент, не оперативен).
+ * инструмент, не оперативен). Изключение е извършителят (ЕГН/ЛНЧ): само в състоянието на историята.
  */
 export default function JournalPage() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
   const [eventTypes, setEventTypes] = useState([]);
   const [aggregateId, setAggregateId] = useState(searchParams.get("agg") || "");
   const [eventType, setEventType] = useState(searchParams.get("type") || "");
-  const [actorIdentifier, setActorIdentifier] = useState(searchParams.get("actor") || "");
+  const [actorIdentifier, setActorIdentifier] = useState(location.state?.actor || "");
   const [fromDate, setFromDate] = useState(searchParams.get("from") || "");
   const [toDate, setToDate] = useState(searchParams.get("to") || "");
   const [result, setResult] = useState({ items: [], totalCount: 0, page: 0, size: PAGE_SIZE });
@@ -45,7 +46,7 @@ export default function JournalPage() {
         const setOrDelete = (key, val) => (val ? p.set(key, val) : p.delete(key));
         setOrDelete("agg", aggregateId.trim());
         setOrDelete("type", eventType);
-        setOrDelete("actor", actorIdentifier.trim());
+        p.delete("actor");
         setOrDelete("from", fromDate);
         setOrDelete("to", toDate);
         if (targetPage) p.set("page", String(targetPage));
@@ -53,7 +54,7 @@ export default function JournalPage() {
         p.delete("exp");
         return p;
       },
-      { replace: true }
+      { replace: true, state: { actor: actorIdentifier.trim() } }
     );
     journal
       .search({
@@ -86,7 +87,7 @@ export default function JournalPage() {
         else p.delete("exp");
         return p;
       },
-      { replace: true }
+      { replace: true, state: location.state }
     );
   }
 

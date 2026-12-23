@@ -63,6 +63,7 @@ public class MeetingService implements SubmitMeeting, AmendMeeting, CancelMeetin
                                  List<OfficialAttendee> officialAttendees, List<Attendee> attendees, String topic,
                                  DraftActReference draftActReference, Optional<String> desiredImpact,
                                  Optional<MeetingNumber> previousMeetingNumber, Actor actor) {
+        requireComplete(meetingDate, officialAttendees, attendees, topic, desiredImpact);
         requireRegisteredAttendees(attendees, meetingDate);
         MeetingNumber number = numberGenerator.next();
         Meeting.Submission submission = Meeting.submit(authorityBodyCode, number, previousMeetingNumber, meetingDate,
@@ -89,6 +90,7 @@ public class MeetingService implements SubmitMeeting, AmendMeeting, CancelMeetin
                             .formatted(meeting.meetingNumber()));
         }
 
+        requireComplete(meetingDate, officialAttendees, attendees, topic, desiredImpact);
         requireRegisteredAttendees(attendees, meetingDate);
         List<Attendee> attendeesBefore = meeting.attendees();
         var event = meeting.amend(meetingDate, officialAttendees, attendees, topic, draftActReference, desiredImpact,
@@ -157,11 +159,37 @@ public class MeetingService implements SubmitMeeting, AmendMeeting, CancelMeetin
                 .max(Comparator.naturalOrder());
     }
 
+    /** Задължителното съдържание по чл. 10, ал. 1 — същото, което иска формата (NewMeetingPage.jsx), но и за
+     * партньорския API. Тук, а не в {@link Meeting}: вече записани непълни срещи трябва да се четат. */
+    private static void requireComplete(LocalDate meetingDate, List<OfficialAttendee> officialAttendees,
+                                         List<Attendee> attendees, String topic, Optional<String> desiredImpact) {
+        if (meetingDate == null) {
+            throw new DomainException("Датата на срещата е задължителна.");
+        }
+        if (officialAttendees == null || officialAttendees.stream().anyMatch(o -> isBlank(o.fullName()))
+                || officialAttendees.stream().allMatch(o -> isBlank(o.position()))) {
+            throw new DomainException("Посочете поне един участник от страна на институцията с имена и длъжност.");
+        }
+        if (attendees == null || attendees.isEmpty()) {
+            throw new DomainException("Посочете поне един представител на интереси или друг присъствал.");
+        }
+        if (isBlank(topic)) {
+            throw new DomainException("Темата на срещата е задължителна.");
+        }
+        if (desiredImpact == null || desiredImpact.filter(d -> !d.isBlank()).isEmpty()) {
+            throw new DomainException("Желаното въздействие е задължително.");
+        }
+    }
+
+    private static boolean isBlank(String value) {
+        return value == null || value.isBlank();
+    }
+
     /** Номерът на РИ трябва да е на партида, вписана към датата на срещата — важи и за партньорския
      * API (docs/deregistration.md, решение 11). Историческите срещи не се засягат: проверката е по
      * датата на срещата, не по датата на въвеждане. */
     private void requireRegisteredAttendees(List<Attendee> attendees, LocalDate meetingDate) {
-        for (Attendee attendee : attendees == null ? List.<Attendee>of() : attendees) {
+        for (Attendee attendee : attendees) {
             if (attendee.fullName() == null || attendee.fullName().isBlank()
                     || attendee.email() == null || attendee.email().isBlank()) {
                 throw new DomainException("Имената и е-пощата са задължителни за всеки представител на интереси "

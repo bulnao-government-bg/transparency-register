@@ -20,10 +20,11 @@ export const registryRecords = {
   startDeregistration: (id) =>
     api.post(`/api/v1/registry-records/${id}/deregistration-request`, undefined, { auth: true }),
   previewDeregistration: (id, signerIdentifier) =>
-    api.raw(
-      `/api/v1/registry-records/${id}/deregistration-request/preview?signer=${encodeURIComponent(signerIdentifier)}`,
-      { auth: true },
-    ),
+    api.raw(`/api/v1/registry-records/${id}/deregistration-request/preview`, {
+      method: "POST",
+      body: { signer: signerIdentifier },
+      auth: true,
+    }),
   submitDeregistration: (id, payload) =>
     api.post(`/api/v1/registry-records/${id}/deregistration-request/submit`, payload, { auth: true }),
   withdrawDeregistration: (id) =>
@@ -35,10 +36,11 @@ export const registryRecords = {
   // Предварителен PDF преглед на декларацията (примерен текст + dev-mock печат) — виж
   // DeclarationController#preview (M02). api.raw, за да остане blob, не JSON.
   previewDeclaration: (registryRecordId, signerIdentifier) =>
-    api.raw(
-      `/api/v1/registry-records/${registryRecordId}/declaration/preview?signer=${encodeURIComponent(signerIdentifier)}`,
-      { auth: true },
-    ),
+    api.raw(`/api/v1/registry-records/${registryRecordId}/declaration/preview`, {
+      method: "POST",
+      body: { signer: signerIdentifier },
+      auth: true,
+    }),
   // Кои представляващи трябва да подпишат (виж DeclarationController#requirement).
   signingRequirement: (registryRecordId) =>
     api.get(`/api/v1/registry-records/${registryRecordId}/declaration/requirement`, { auth: true }),

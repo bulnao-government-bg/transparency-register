@@ -74,11 +74,11 @@ class DeclarationController {
      * с реален PAdES подпис (self-signed сертификат на системата — виж {@code DeclarationPreviewService}). Достъпен за
      * акаунта, подал стъпка 1, ИЛИ за потребител със самоличностно съвпадение — виж
      * {@link RegistryRecord#isAccessibleBy}. */
-    @GetMapping("/preview")
-    ResponseEntity<byte[]> preview(@PathVariable String registryRecordId, @RequestParam String signer) {
+    @PostMapping("/preview")
+    ResponseEntity<byte[]> preview(@PathVariable String registryRecordId, @RequestBody PreviewRequest request) {
         byte[] pdf = generateDeclarationPreview.generate(
                 RegistryIdentifier.of(registryRecordId), CurrentActor.currentAccountId(),
-                CurrentActor.currentPersonIdentifier(), signer);
+                CurrentActor.currentPersonIdentifier(), request.signer());
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_PDF)
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"declaracia-preview.pdf\"")
@@ -165,7 +165,8 @@ class DeclarationController {
 
         SubmitDeclaration.Outcome outcome = submitDeclaration.submit(
                 recordId, capacity, declarantFullName, declarantNationalId,
-                declarations, authorizationDocument, attachments, CurrentActor.require());
+                declarations, authorizationDocument, attachments, CurrentActor.currentAccountId(),
+                CurrentActor.require());
         return ResponseEntity.ok(toResponse(outcome));
     }
 
@@ -223,5 +224,9 @@ class DeclarationController {
     /** status: "REGISTERED" | "UNDER_REVIEW" | "REJECTED" (виж {@link SubmitDeclaration.Status}). */
     record DeclarationResponse(String status, String registrationNumber, String failureReason,
                                String reviewReason) {
+    }
+
+    /** ЕГН/ЛНЧ на подписващия — в тялото, не в адреса. */
+    record PreviewRequest(String signer) {
     }
 }

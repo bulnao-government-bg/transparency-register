@@ -332,6 +332,7 @@ export default function DraftActsPage() {
               canRemove={Boolean(draftAct.actType || draftAct.actId || draftAct.actDescription)}
               onIdBlur={runActLookup}
               lockDescriptionOnAutoFill
+              linkRequired
             />
           </fieldset>
           <button type="submit" disabled={busy || !draftAct.actType}>

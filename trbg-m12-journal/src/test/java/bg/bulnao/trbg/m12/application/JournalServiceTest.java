@@ -112,6 +112,21 @@ class JournalServiceTest {
         assertThat(verifyOne(tampered).corruptedAggregateIds()).containsExactly(tampered.aggregateId());
     }
 
+    @Test
+    void changing_the_actor_or_the_event_time_of_a_record_is_flagged() {
+        JournalRecord r = record(RegistryIdentifier.generate(), null);
+        Actor other = new Actor.Person("admin", Actor.Role.ADMINISTRATOR);
+
+        assertThat(verifyOne(stored(r, r.actor(), r.occurredAt())).intact()).isTrue();
+        assertThat(verifyOne(stored(r, other, r.occurredAt())).intact()).isFalse();
+        assertThat(verifyOne(stored(r, r.actor(), r.occurredAt().plusSeconds(1))).intact()).isFalse();
+    }
+
+    private static JournalRecord stored(JournalRecord r, Actor actor, Instant occurredAt) {
+        return JournalRecord.restore(r.id(), r.aggregateId(), r.eventType(), r.payloadJson(), actor, occurredAt,
+                r.qualifiedTimestamp(), r.previousHash(), r.hash());
+    }
+
     /** Запис отпреди поправката: хеш върху пълната точност на {@code sealed} и payload "{}". */
     private static JournalRecord legacy(String sealed, String stored, String storedPayload) {
         RegistryIdentifier aggregate = RegistryIdentifier.generate();

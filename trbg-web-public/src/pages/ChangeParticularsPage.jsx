@@ -264,13 +264,13 @@ export default function ChangeParticularsPage() {
           />
         </label>
 
-        <label>
+        <label htmlFor="policy-areas">
           Сфери на дейност
-          <NomenclatureMultiSelect type="POLICYAREAS" values={policyAreas} onChange={setPolicyAreas} />
+          <NomenclatureMultiSelect id="policy-areas" type="POLICYAREAS" values={policyAreas} onChange={setPolicyAreas} />
         </label>
-        <label>
+        <label htmlFor="area-of-interest">
           Област на интерес
-          <NomenclatureMultiSelect type="AREAOFINTEREST" values={areaOfInterest} onChange={setAreaOfInterest} />
+          <NomenclatureMultiSelect id="area-of-interest" type="AREAOFINTEREST" values={areaOfInterest} onChange={setAreaOfInterest} />
         </label>
 
         {!isNatural && lockedRepresentatives.length > 0 && (

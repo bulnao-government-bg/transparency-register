@@ -100,7 +100,7 @@ export default function RegistryEntryDetailPage() {
   return (
     <section>
       <p className="breadcrumb">
-        <Link to={fromSearch || "/search"}>
+        <Link to={fromSearch || "/search"} state={location.state?.fromState}>
           <Icon name="chevron" size={13} className="flip" />
           {fromSearch ? "Обратно към резултатите" : "Справка в регистъра"}
         </Link>

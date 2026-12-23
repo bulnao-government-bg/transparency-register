@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import FormError from "../components/FormError";
-import { useSearchParams } from "react-router-dom";
+import { useLocation, useSearchParams } from "react-router-dom";
 import { adminUsers } from "../api/adminUsers";
 import { useAuthorityBodyName } from "../hooks/useAuthorityBodyName";
 import NomenclatureSelect from "../components/NomenclatureSelect";
@@ -302,9 +302,11 @@ export default function UserManagementPage() {
   const authorityBodyName = useAuthorityBodyName();
   const [pending, setPending] = useState([]);
   const [all, setAll] = useState([]);
-  // Търсенето и страницата живеят в URL — да оцеляват презареждане/бутон "назад".
+  // Да оцеляват презареждане/бутон "назад": страницата е в URL, а търсенето (може да е ЕГН) — само в
+  // състоянието на историята.
   const [searchParams, setSearchParams] = useSearchParams();
-  const query = searchParams.get("q") || "";
+  const location = useLocation();
+  const query = location.state?.q || "";
   const page = Number(searchParams.get("page")) || 0;
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -316,12 +318,11 @@ export default function UserManagementPage() {
     setSearchParams(
       (prev) => {
         const p = new URLSearchParams(prev);
-        if (next) p.set("q", next);
-        else p.delete("q");
+        p.delete("q");
         p.delete("page");
         return p;
       },
-      { replace: true }
+      { replace: true, state: { q: next } }
     );
   }
   function setPage(next) {
@@ -332,7 +333,7 @@ export default function UserManagementPage() {
         else p.delete("page");
         return p;
       },
-      { replace: true }
+      { replace: true, state: location.state }
     );
   }
 

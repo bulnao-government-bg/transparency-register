@@ -12,8 +12,11 @@ import { useNomenclature } from "../hooks/useNomenclature";
  * aria-activedescendant, вместо всяко предложение да е отделно табируемо.
  * Списъкът се отваря още на фокус (подреден по код, с превъртане) — като
  * NomenclatureCombobox в /calendar — и остава отворен след добавяне.
+ *
+ * {@code id} е за {@code htmlFor} на обграждащия label: без него щракване върху надписа
+ * задейства първия бутон вътре — „×" на първата избрана стойност.
  */
-export default function NomenclatureMultiSelect({ type, values, onChange }) {
+export default function NomenclatureMultiSelect({ id, type, values, onChange }) {
   const { items, loading } = useNomenclature(type);
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
@@ -82,6 +85,11 @@ export default function NomenclatureMultiSelect({ type, values, onChange }) {
       return;
     }
     if (e.key === "Tab") setOpen(false);
+    if (e.key === "Enter") {
+      e.preventDefault(); // Enter само избира — никога не изпраща формата.
+      if (activeIndex >= 0 && activeIndex < suggestions.length) add(suggestions[activeIndex].code);
+      return;
+    }
     if (suggestions.length === 0) return;
     if (e.key === "ArrowDown") {
       e.preventDefault();
@@ -89,11 +97,6 @@ export default function NomenclatureMultiSelect({ type, values, onChange }) {
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
       setActiveIndex((i) => (i <= 0 ? suggestions.length - 1 : i - 1));
-    } else if (e.key === "Enter") {
-      if (activeIndex >= 0 && activeIndex < suggestions.length) {
-        e.preventDefault();
-        add(suggestions[activeIndex].code);
-      }
     }
   }
 
@@ -112,6 +115,7 @@ export default function NomenclatureMultiSelect({ type, values, onChange }) {
         </ul>
       )}
       <input
+        id={id}
         type="text"
         role="combobox"
         aria-expanded={suggestions.length > 0}

@@ -30,20 +30,19 @@ class JournalController {
         this.verifyLedgerIntegrity = verifyLedgerIntegrity;
     }
 
-    @GetMapping
-    JournalSearchResponse search(@RequestParam(required = false) String aggregateId,
-                                  @RequestParam(required = false) String eventType,
-                                  @RequestParam(required = false) String actorIdentifier,
-                                  @RequestParam(required = false) Instant from,
-                                  @RequestParam(required = false) Instant to,
-                                  @RequestParam(defaultValue = "0") int page,
-                                  @RequestParam(defaultValue = "25") int size) {
+    /** POST: филтърът по извършител е ЕГН/ЛНЧ и не бива да попада в адреса. */
+    @PostMapping("/search")
+    JournalSearchResponse search(@RequestBody JournalSearchRequest r) {
         JournalSearchCriteria criteria = new JournalSearchCriteria(
-                aggregateId != null && !aggregateId.isBlank() ? RegistryIdentifier.of(aggregateId) : null,
-                eventType != null && !eventType.isBlank() ? eventType : null,
-                actorIdentifier != null && !actorIdentifier.isBlank() ? actorIdentifier : null,
-                from, to, page, size);
+                r.aggregateId() != null && !r.aggregateId().isBlank() ? RegistryIdentifier.of(r.aggregateId()) : null,
+                r.eventType() != null && !r.eventType().isBlank() ? r.eventType() : null,
+                r.actorIdentifier() != null && !r.actorIdentifier().isBlank() ? r.actorIdentifier() : null,
+                r.from(), r.to(), r.page() == null ? 0 : r.page(), r.size() == null ? 25 : r.size());
         return toResponse(searchJournal.search(criteria));
+    }
+
+    record JournalSearchRequest(String aggregateId, String eventType, String actorIdentifier, Instant from, Instant to,
+                                 Integer page, Integer size) {
     }
 
     @GetMapping("/event-types")

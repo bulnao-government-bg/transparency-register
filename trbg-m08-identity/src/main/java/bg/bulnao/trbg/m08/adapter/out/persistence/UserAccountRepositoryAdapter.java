@@ -4,6 +4,7 @@ import bg.bulnao.trbg.kernel.Actor;
 import bg.bulnao.trbg.m08.domain.RegistrationStatus;
 import bg.bulnao.trbg.m08.domain.UserAccount;
 import bg.bulnao.trbg.m08.port.out.UserAccountRepository;
+import bg.bulnao.trbg.m08.port.out.UserAccountSummary;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -50,14 +51,8 @@ class UserAccountRepositoryAdapter implements UserAccountRepository {
     }
 
     @Override
-    public List<UserAccount> findAll() {
-        return jpaRepository.findAll().stream().map(UserAccountRepositoryAdapter::toDomain).toList();
-    }
-
-    @Override
-    public List<UserAccount> findByRegistrationStatus(RegistrationStatus status) {
-        return jpaRepository.findByRegistrationStatus(status.name()).stream()
-                .map(UserAccountRepositoryAdapter::toDomain).toList();
+    public List<UserAccountSummary> findSummaries(RegistrationStatus status) {
+        return status == null ? jpaRepository.findSummaries() : jpaRepository.findSummariesByStatus(status.name());
     }
 
     @Override

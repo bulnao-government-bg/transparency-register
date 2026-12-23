@@ -1,5 +1,6 @@
 package bg.bulnao.trbg.m08.adapter.in.web;
 
+import bg.bulnao.trbg.m08.port.out.UserAccountSummary;
 import bg.bulnao.trbg.kernel.Actor;
 import bg.bulnao.trbg.kernel.DomainException;
 import bg.bulnao.trbg.m08.adapter.in.security.CurrentActor;
@@ -121,6 +122,12 @@ class UserAdminController {
                 account.fullName(), account.personIdentifier(), account.active(),
                 account.registrationStatus().name(), account.authorityBodyCode(), account.createdAt().toString(),
                 account.authorizationOrderDocument().isPresent(), account.rejectionReason().orElse(null));
+    }
+
+    private static UserAccountResponse toResponse(UserAccountSummary s) {
+        return new UserAccountResponse(s.id().toString(), s.username(), Actor.Role.parse(s.role()).name(), s.fullName(),
+                s.personIdentifier(), s.active(), s.registrationStatus(), s.authorityBodyCode(),
+                s.createdAt().toString(), s.hasAuthorizationOrder(), s.rejectionReason());
     }
 
     record ProvisionRequest(String role, String personIdentifier, String fullName, String authorityBodyCode) {

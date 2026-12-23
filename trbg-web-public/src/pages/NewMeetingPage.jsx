@@ -665,6 +665,7 @@ export default function NewMeetingPage() {
               canRemove={Boolean(draftAct.actType || draftAct.actId || draftAct.actDescription)}
               onIdBlur={runActLookup}
               lockDescriptionOnAutoFill
+              noLinkHint="Без линк срещата се записва без връзка с проект на акт от списъка."
             />
           </fieldset>
         </AccordionSection>

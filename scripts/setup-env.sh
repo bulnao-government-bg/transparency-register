@@ -35,8 +35,15 @@ if ! docker buildx version &>/dev/null; then
         || echo "    (не намерен пакет за buildx в наличните хранилища — пропускам, предупреждението остава, но е безобидно)"
 fi
 
-echo "==> Инсталиране на PostgreSQL"
-sudo apt install -y postgresql postgresql-contrib
+# Пакетът на Ubuntu е 14 (22.04) или 16 (24.04), а архив от PG 18 не се възстановява на по-стар сървър.
+echo "==> Инсталиране на PostgreSQL 18 (ако липсва)"
+if ! command -v pg_ctlcluster &>/dev/null || [[ -z "$(pg_lsclusters -h)" ]]; then
+    sudo apt install -y postgresql-common ca-certificates gnupg
+    sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+    sudo apt install -y postgresql-18
+else
+    echo "PostgreSQL вече е инсталиран: $(pg_lsclusters -h)"
+fi
 
 echo "==> Активиране на PostgreSQL"
 sudo systemctl enable --now postgresql
@@ -68,4 +75,4 @@ sudo -u postgres psql -tc "SELECT 1 FROM pg_database WHERE datname = '${DB_NAME}
 
 echo
 echo "Готово. Ако Docker е инсталиран за пръв път, отвори нов shell (или изпълни"
-echo "'newgrp docker'), после: ./scripts/pull-and-run.sh"
+echo "'newgrp docker'), после: ./scripts/pull-and-run-3planes.sh"

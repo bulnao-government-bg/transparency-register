@@ -67,7 +67,7 @@ class MeetingServiceTest {
                 List.of(new OfficialAttendee("Иван Петров", "директор")),
                 List.of(new Attendee("Мария Георгиева", "maria@example.bg", Optional.empty(), Optional.of("2605000010000017"))),
                 "Тема", new DraftActReference(Optional.of("54-354-01-1"), Optional.empty()),
-                Optional.empty(), Optional.empty(), ACTOR))
+                Optional.of("подкрепа"), Optional.empty(), ACTOR))
                 .isInstanceOf(DomainException.class)
                 .hasMessageContaining("заличено на 01.07.2026");
     }
@@ -82,9 +82,41 @@ class MeetingServiceTest {
                 List.of(new OfficialAttendee("Иван Петров", "директор")),
                 List.of(new Attendee("Мария Георгиева", " ", Optional.empty(), Optional.empty())),
                 "Тема", new DraftActReference(Optional.of("54-354-01-1"), Optional.empty()),
-                Optional.empty(), Optional.empty(), ACTOR))
+                Optional.of("подкрепа"), Optional.empty(), ACTOR))
                 .isInstanceOf(DomainException.class)
                 .hasMessageContaining("е-пощата са задължителни");
+    }
+
+    @Test
+    void a_meeting_without_the_required_content_is_refused_on_submit_and_on_amend() {
+        MeetingRepository repository = mock(MeetingRepository.class);
+        ReadJournal readJournal = mock(ReadJournal.class);
+        Meeting meeting = meeting();
+        when(repository.findById(meeting.id())).thenReturn(Optional.of(meeting));
+        when(readJournal.readChain(meeting.id())).thenReturn(List.of(
+                journalEntry(meeting.id(), "MeetingRegistered", Instant.now())));
+        MeetingService service = new MeetingService(repository, mock(MeetingNumberGenerator.class),
+                mock(AppendJournalEntry.class), readJournal, mock(MeetingNotifier.class),
+                mock(bg.bulnao.trbg.m01.port.in.FindRegistryRecord.class));
+        LocalDate date = LocalDate.of(2026, 8, 1);
+        var officials = meeting.officialAttendees();
+        var attendees = meeting.attendees();
+        var act = meeting.draftActReference();
+        var impact = Optional.of("подкрепа");
+
+        assertRefused("Датата", () -> service.submit("A", null, officials, attendees, "Тема", act, impact, Optional.empty(), ACTOR));
+        assertRefused("длъжност", () -> service.submit("A", date, null, attendees, "Тема", act, impact, Optional.empty(), ACTOR));
+        assertRefused("длъжност", () -> service.submit("A", date, List.of(new OfficialAttendee("Иван Петров", " ")),
+                attendees, "Тема", act, impact, Optional.empty(), ACTOR));
+        assertRefused("представител на интереси", () -> service.submit("A", date, officials, List.of(), "Тема", act, impact, Optional.empty(), ACTOR));
+        assertRefused("Темата", () -> service.submit("A", date, officials, attendees, " ", act, impact, Optional.empty(), ACTOR));
+        assertRefused("въздействие", () -> service.submit("A", date, officials, attendees, "Тема", act, Optional.of(""), Optional.empty(), ACTOR));
+        assertRefused("Темата", () -> service.amend(meeting.id(), date, officials, attendees, null, act, impact, Optional.empty(), ACTOR));
+        verify(repository, never()).save(any());
+    }
+
+    private static void assertRefused(String message, org.assertj.core.api.ThrowableAssert.ThrowingCallable call) {
+        assertThatThrownBy(call).isInstanceOf(DomainException.class).hasMessageContaining(message);
     }
 
     @Test
@@ -103,7 +135,7 @@ class MeetingServiceTest {
                 mock(bg.bulnao.trbg.m01.port.in.FindRegistryRecord.class));
 
         service.amend(meeting.id(), LocalDate.of(2026, 8, 2), meeting.officialAttendees(), meeting.attendees(),
-                "Актуализирана тема", meeting.draftActReference(), Optional.empty(), Optional.empty(), ACTOR);
+                "Актуализирана тема", meeting.draftActReference(), Optional.of("подкрепа"), Optional.empty(), ACTOR);
 
         verify(repository).save(meeting);
         verify(journal).append(any(), any());
@@ -124,7 +156,7 @@ class MeetingServiceTest {
                 mock(bg.bulnao.trbg.m01.port.in.FindRegistryRecord.class));
 
         service.amend(meeting.id(), LocalDate.of(2026, 8, 2), meeting.officialAttendees(), meeting.attendees(),
-                "Актуализирана тема", meeting.draftActReference(), Optional.empty(), Optional.empty(), ACTOR);
+                "Актуализирана тема", meeting.draftActReference(), Optional.of("подкрепа"), Optional.empty(), ACTOR);
 
         verify(repository).save(meeting);
     }
@@ -145,7 +177,7 @@ class MeetingServiceTest {
                 mock(bg.bulnao.trbg.m01.port.in.FindRegistryRecord.class));
 
         assertThatThrownBy(() -> service.amend(meeting.id(), LocalDate.of(2026, 8, 2), meeting.officialAttendees(),
-                meeting.attendees(), "Актуализирана тема", meeting.draftActReference(), Optional.empty(),
+                meeting.attendees(), "Актуализирана тема", meeting.draftActReference(), Optional.of("подкрепа"),
                 Optional.empty(), ACTOR))
                 .isInstanceOf(bg.bulnao.trbg.m04.domain.CorrectionWindowExpiredException.class);
 
@@ -212,7 +244,7 @@ class MeetingServiceTest {
                 List.of(new Attendee("Мария Георгиева", "maria@example.bg", Optional.empty(), Optional.empty())),
                 "Обсъждане на проект на наредба",
                 new DraftActReference(Optional.of("54-354-01-1"), Optional.empty()),
-                Optional.empty(), Optional.empty(), ACTOR))
+                Optional.of("подкрепа"), Optional.empty(), ACTOR))
                 .isInstanceOf(DomainException.class);
         verify(repository, never()).save(any());
     }

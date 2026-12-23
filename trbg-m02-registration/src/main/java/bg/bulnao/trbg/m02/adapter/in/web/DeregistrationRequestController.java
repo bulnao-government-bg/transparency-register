@@ -47,10 +47,10 @@ class DeregistrationRequestController {
                 CurrentActor.currentPersonIdentifier(), CurrentActor.require());
     }
 
-    @GetMapping("/preview")
-    ResponseEntity<byte[]> preview(@PathVariable String registryRecordId, @RequestParam String signer) {
+    @PostMapping("/preview")
+    ResponseEntity<byte[]> preview(@PathVariable String registryRecordId, @RequestBody DeclarationController.PreviewRequest request) {
         byte[] pdf = manage.preview(RegistryIdentifier.of(registryRecordId), CurrentActor.currentAccountId(),
-                CurrentActor.currentPersonIdentifier(), signer);
+                CurrentActor.currentPersonIdentifier(), request.signer());
         return ResponseEntity.ok().contentType(MediaType.APPLICATION_PDF)
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"zaiavlenie-zalichavane.pdf\"")
                 .body(pdf);

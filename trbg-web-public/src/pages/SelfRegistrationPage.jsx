@@ -1000,9 +1000,9 @@ export default function SelfRegistrationPage() {
               summaryFor={summaryFor}
               errorSections={errorSections}
               id="sec-policy" label="Сфери на дейност">
-            <label>
+            <label htmlFor="policy-areas">
               Сфери на дейност (изберете поне една)
-              <NomenclatureMultiSelect type="POLICYAREAS" values={policyAreas} onChange={setPolicyAreas} />
+              <NomenclatureMultiSelect id="policy-areas" type="POLICYAREAS" values={policyAreas} onChange={setPolicyAreas} />
             </label>
           </AccordionSection>
 
@@ -1014,9 +1014,9 @@ export default function SelfRegistrationPage() {
               summaryFor={summaryFor}
               errorSections={errorSections}
               id="sec-interest" label="Област на интерес">
-            <label>
+            <label htmlFor="area-of-interest">
               Област на интерес — органи по чл. 5 и общински администрации (изберете поне една)
-              <NomenclatureMultiSelect type="AREAOFINTEREST" values={areaOfInterest} onChange={setAreaOfInterest} />
+              <NomenclatureMultiSelect id="area-of-interest" type="AREAOFINTEREST" values={areaOfInterest} onChange={setAreaOfInterest} />
             </label>
           </AccordionSection>
 

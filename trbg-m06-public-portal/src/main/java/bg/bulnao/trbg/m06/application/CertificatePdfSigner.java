@@ -10,7 +10,11 @@ import org.apache.pdfbox.pdmodel.interactive.digitalsignature.PDSignature;
 import org.apache.pdfbox.pdmodel.interactive.digitalsignature.SignatureOptions;
 import org.apache.pdfbox.pdmodel.interactive.digitalsignature.visible.PDVisibleSignDesigner;
 import org.apache.pdfbox.pdmodel.interactive.digitalsignature.visible.PDVisibleSigProperties;
+import org.bouncycastle.asn1.ASN1InputStream;
+import org.bouncycastle.asn1.cms.ContentInfo;
+import org.bouncycastle.cert.X509CertificateHolder;
 import org.bouncycastle.cert.jcajce.JcaCertStore;
+import org.bouncycastle.cms.CMSException;
 import org.bouncycastle.cms.CMSProcessableByteArray;
 import org.bouncycastle.cms.CMSSignedData;
 import org.bouncycastle.cms.CMSSignedDataGenerator;
@@ -29,6 +33,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.security.MessageDigest;
 import java.security.Security;
+import java.security.cert.CertificateEncodingException;
+import java.util.Arrays;
 import java.util.Calendar;
 import java.util.List;
 
@@ -109,6 +115,28 @@ class CertificatePdfSigner {
             return out.toByteArray();
         } catch (IOException e) {
             throw new DomainException("Неуспешно подпечатване на удостоверението.", e);
+        }
+    }
+
+    /** Подпечатан ли е документът със сегашния сертификат — след смяна на печата старите се издават наново. */
+    boolean isSealedWithCurrentCertificate(byte[] pdf) {
+        try (PDDocument document = Loader.loadPDF(pdf)) {
+            byte[] current = certificateProvider.certificate().getEncoded();
+            for (PDSignature signature : document.getSignatureDictionaries()) {
+                // През ASN1InputStream: подписът е допълнен с нули до запазеното място, а CMSSignedData(byte[]) ги отказва.
+                CMSSignedData cms;
+                try (ASN1InputStream in = new ASN1InputStream(signature.getContents())) {
+                    cms = new CMSSignedData(ContentInfo.getInstance(in.readObject()));
+                }
+                for (X509CertificateHolder holder : cms.getCertificates().getMatches(null)) {
+                    if (Arrays.equals(current, holder.getEncoded())) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        } catch (IOException | CMSException | CertificateEncodingException e) {
+            return false;
         }
     }
 

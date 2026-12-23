@@ -1,6 +1,7 @@
 package bg.bulnao.trbg.partner;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.Optional;
@@ -10,7 +11,7 @@ interface PartnerRequestRepository extends JpaRepository<PartnerRequestEntity, U
 
     Optional<PartnerRequestEntity> findByClientIdAndIdempotencyKey(String clientId, String idempotencyKey);
 
-    /** Derived delete — SimpleJpaRepository го изпълнява в собствена транзакция (за разлика от
-     * {@code @Modifying @Query}, което иска външна транзакция). */
+    /** {@code @Transactional} е задължителна: наследената транзакция за методите на интерфейса е само за четене. */
+    @Transactional
     long deleteByCreatedAtBefore(Instant before);
 }

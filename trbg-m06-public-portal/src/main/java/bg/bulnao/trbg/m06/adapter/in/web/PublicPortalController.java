@@ -42,16 +42,12 @@ class PublicPortalController {
 
     @GetMapping("/registry-entries")
     List<PublicRegistryEntry> search(@RequestParam(required = false) String registrationNumber,
-                                      @RequestParam(required = false) String nationalId,
                                       @RequestParam(required = false) String registrationCode,
                                       @RequestParam(required = false) String name,
                                       @RequestParam(required = false) String policyAreaCode,
                                       @RequestParam(required = false) String areaOfInterestCode) {
         if (registrationNumber != null) {
             return searchPublicRegistry.findByRegistrationNumber(registrationNumber).map(List::of).orElse(List.of());
-        }
-        if (nationalId != null) {
-            return searchPublicRegistry.findByNationalId(nationalId).map(List::of).orElse(List.of());
         }
         if (registrationCode != null) {
             return searchPublicRegistry.findByRegistrationCode(registrationCode);
@@ -72,23 +68,20 @@ class PublicPortalController {
      * Разширено търсене — всички зададени параметри се комбинират с И (чл. 18, ал. 1 ЗППИ).
      * Резултатът е странициран ({@link PagedResult}); {@code page} е 0-базиран, {@code size}
      * по подразбиране 20 (макс. 100). Изрязването е върху пълния филтриран резултат — самото
-     * търсене е in-memory (виж {@code PublicPortalService#search}).
+     * търсене е in-memory (виж {@code PublicPortalService#search}). POST, за да не попада ЕГН/ЛНЧ в адреса.
      */
-    @GetMapping("/registry-entries/search")
-    PagedResult<PublicRegistryEntry> advancedSearch(@RequestParam(required = false) String text,
-                                                     @RequestParam(required = false) String entryType,
-                                                     @RequestParam(required = false) String status,
-                                                     @RequestParam(required = false) String policyAreaCode,
-                                                     @RequestParam(required = false) String areaOfInterestCode,
-                                                     @RequestParam(required = false) String nationalId,
-                                                     @RequestParam(required = false) String registrationCode,
-                                                     @RequestParam(required = false) String registrationNumber,
-                                                     @RequestParam(defaultValue = "0") int page,
-                                                     @RequestParam(defaultValue = "20") int size) {
-        List<PublicRegistryEntry> all = searchPublicRegistry.search(new RegistrySearchCriteria(text,
-                parseEnum(EntryType.class, entryType), parseEnum(RegistrationStatus.class, status),
-                policyAreaCode, areaOfInterestCode, nationalId, registrationCode, registrationNumber));
-        return PagedResult.of(all, page, size);
+    @PostMapping("/registry-entries/search")
+    PagedResult<PublicRegistryEntry> advancedSearch(@RequestBody AdvancedSearchRequest r) {
+        List<PublicRegistryEntry> all = searchPublicRegistry.search(new RegistrySearchCriteria(r.text(),
+                parseEnum(EntryType.class, r.entryType()), parseEnum(RegistrationStatus.class, r.status()),
+                r.policyAreaCode(), r.areaOfInterestCode(), r.nationalId(), r.registrationCode(),
+                r.registrationNumber()));
+        return PagedResult.of(all, r.page() == null ? 0 : r.page(), r.size() == null ? 20 : r.size());
+    }
+
+    record AdvancedSearchRequest(String text, String entryType, String status, String policyAreaCode,
+                                 String areaOfInterestCode, String nationalId, String registrationCode,
+                                 String registrationNumber, Integer page, Integer size) {
     }
 
     /** Невалидна/сгрешена стойност се отхвърля (400), не се третира тихо като "без филтър" —

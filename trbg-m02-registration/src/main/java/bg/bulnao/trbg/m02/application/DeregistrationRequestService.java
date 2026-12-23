@@ -190,12 +190,12 @@ public class DeregistrationRequestService implements ManageDeregistrationRequest
         return sealed.bytes();
     }
 
+    /** Без обща транзакция по същата причина като {@link DeclarationService#submit}: проверката на подписите
+     * и справката в ТР са мрежови извиквания. Записът е накрая, само ако нищо не е променено междувременно. */
     @Override
-    @Transactional
     public Status submit(RegistryIdentifier recordId, UUID accountId, String personIdentifier, DeclarantCapacity capacity,
                          List<SubmitDeclaration.SignedDeclaration> declarations, Optional<byte[]> authorizationDocument,
                          List<SubmitDeclaration.Attachment> attachments, Actor actor) {
-        journal.lockChain(recordId); // преди прочитането — виж lockRecordOf
         RegistryRecord record = accessible(recordId, accountId, personIdentifier);
         DeregistrationRequest request = signableRequest(recordId);
         boolean resubmission = request.status() == Status.CORRECTIONS_REQUESTED;
@@ -241,7 +241,7 @@ public class DeregistrationRequestService implements ManageDeregistrationRequest
 
         Optional<String> reviewNote = Optional.empty();
         if (record.particulars() instanceof LegalEntityParticulars lp) {
-            SigningRequirement.Result r = SigningRequirement.evaluate(signingInfo(record, lp, actor),
+            SigningRequirement.Result r = SigningRequirement.evaluate(signingInfo(record, lp, accountId, actor),
                     lp.representatives(), signedIds);
             if (r.verdict() == SigningRequirement.Verdict.NOT_SATISFIED) {
                 throw new DomainException(r.note().orElse("Недостатъчни подписи."));
@@ -268,6 +268,22 @@ public class DeregistrationRequestService implements ManageDeregistrationRequest
             reviewNote = Optional.of("Повторно подаване след указания" + reviewNote.map(n -> " — " + n).orElse("") + ".");
         }
 
+        Optional<String> note = reviewNote;
+        return tx.execute(status -> {
+            journal.lockChain(recordId); // преди прочитането — виж lockRecordOf
+            DeclarationService.requireUnchanged(record, findRegistryRecord.findById(recordId));
+            DeregistrationRequest current = signableRequest(recordId);
+            if (!current.id().equals(request.id()) || current.status() != request.status()
+                    || !current.statusSince().equals(request.statusSince())) {
+                throw new DomainException("Заявлението е променено, докато подаването се обработваше — "
+                        + "презаредете страницата и проверете състоянието му.");
+            }
+            return store(record, current, capacity, documents, signedIds, note, actor);
+        });
+    }
+
+    private Status store(RegistryRecord record, DeregistrationRequest request, DeclarantCapacity capacity,
+                         List<NewDocument> documents, Set<String> signedIds, Optional<String> reviewNote, Actor actor) {
         repository.replaceSubmittedDocuments(request.id(), documents);
         request.submitted(capacity);
         journalChange(request, actor, "DeregistrationRequestSubmitted", Map.of("capacity", capacity.name(),
@@ -283,7 +299,7 @@ public class DeregistrationRequestService implements ManageDeregistrationRequest
                     "Заявление за заличаване по партида " + number(record) + " очаква преглед в работния списък.", actor);
             return Status.UNDER_REVIEW;
         }
-        deregisterRegistryRecord.deregisterByRequest(recordId, actor);
+        deregisterRegistryRecord.deregisterByRequest(record.id(), actor);
         request.complete();
         repository.save(request);
         journalChange(request, actor, "DeregistrationRequestCompleted", Map.of());
@@ -537,12 +553,12 @@ public class DeregistrationRequestService implements ManageDeregistrationRequest
                 .max(Comparator.naturalOrder());
     }
 
-    private SigningInfo signingInfo(RegistryRecord record, LegalEntityParticulars lp, Actor actor) {
+    private SigningInfo signingInfo(RegistryRecord record, LegalEntityParticulars lp, UUID accountId, Actor actor) {
         if (!"BG".equalsIgnoreCase(lp.identity().registrationCountry())) {
             return SigningInfo.UNKNOWN;
         }
         LookupContext ctx = LookupContext.registration(record.id(), record.id().asUuid().toString(),
-                actor instanceof Actor.Person p ? p.identifier() : null);
+                accountId.toString());
         return lookupRegistrySubject.checkEntityAlive(lp.identity().identifier(), ctx, actor).signing();
     }
 

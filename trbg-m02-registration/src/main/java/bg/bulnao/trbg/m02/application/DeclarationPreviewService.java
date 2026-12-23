@@ -110,7 +110,7 @@ public class DeclarationPreviewService implements GenerateDeclarationPreview, Ge
         SigningInfo info = SigningInfo.UNKNOWN;
         if ("BG".equalsIgnoreCase(lp.identity().registrationCountry())) {
             LookupContext ctx = LookupContext.registration(id, id.asUuid().toString(),
-                    actor instanceof Actor.Person p ? p.identifier() : null);
+                    currentAccountId.toString());
             info = lookupRegistrySubject.checkEntityAlive(lp.identity().identifier(), ctx, actor).signing();
         }
         return new Requirement(signers, SigningRequirement.hint(info, true));

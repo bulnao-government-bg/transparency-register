@@ -10,6 +10,8 @@ import bg.bulnao.trbg.m09.port.in.LookupRegistrySubject;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -41,6 +43,8 @@ class RegistryLookupsController {
     /** Справките по ЕГН/ЛНЧ връщат имената на лицето — без лимит един акаунт би могъл да ги изброява.
      * Достатъчно за формуляр с много представители. */
     private final HourlyLimit naturalPersonLookups = new HourlyLimit(30);
+    /** Справката по ЕИК връща имена и ЕГН/ЛНЧ на представляващите (нужни са за декларацията) — същият лимит. */
+    private final HourlyLimit legalEntityLookups = new HourlyLimit(30);
     private final LookupRegistrySubject lookupRegistrySubject;
     private final PublicConsultationLookupPort publicConsultationLookupPort;
     private final ParliamentBillLookupPort parliamentBillLookupPort;
@@ -56,6 +60,9 @@ class RegistryLookupsController {
     @GetMapping("/commercial-register")
     ResponseEntity<CommercialRegisterLookupResponse> lookupCommercialRegister(@RequestParam String eik) {
         Actor.Person actor = CurrentActor.require();
+        if (!legalEntityLookups.tryAcquire(CurrentActor.currentAccountId(), Instant.now())) {
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).build();
+        }
         LookupContext ctx = LookupContext.registration(null, "eik:" + eik, operator());
         return lookupRegistrySubject.lookupLegalEntity(eik, ctx, actor)
                 .map(RegistryLookupsController::toResponse)
@@ -63,9 +70,11 @@ class RegistryLookupsController {
                 .orElseGet(() -> ResponseEntity.ok(CommercialRegisterLookupResponse.notFound()));
     }
 
-    @GetMapping("/natural-person")
-    ResponseEntity<NaturalPersonLookupResponse> lookupNaturalPerson(@RequestParam String identifier,
-                                                                     @RequestParam String identifierType) {
+    /** POST, за да не попада ЕГН/ЛНЧ в адреса (логове на шлюза, история). */
+    @PostMapping("/natural-person")
+    ResponseEntity<NaturalPersonLookupResponse> lookupNaturalPerson(@RequestBody NaturalPersonLookupRequest request) {
+        String identifier = request.identifier();
+        String identifierType = request.identifierType();
         Actor.Person actor = CurrentActor.require();
         if (!naturalPersonLookups.tryAcquire(CurrentActor.currentAccountId(), Instant.now())) {
             return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).build();
@@ -124,6 +133,9 @@ class RegistryLookupsController {
     }
 
     record RepresentativeView(String identifier, String identifierType, String fullName) {
+    }
+
+    record NaturalPersonLookupRequest(String identifier, String identifierType) {
     }
 
     record NaturalPersonLookupResponse(boolean found, String givenName, String middleName, String familyName,

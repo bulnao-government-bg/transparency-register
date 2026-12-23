@@ -62,7 +62,7 @@ class DeclarationControllerTest {
 
     @Test
     void the_creating_account_and_the_person_in_the_record_can_submit() {
-        when(submitDeclaration.submit(any(), any(), any(), any(), any(), any(), any(), any()))
+        when(submitDeclaration.submit(any(), any(), any(), any(), any(), any(), any(), any(), any()))
                 .thenReturn(SubmitDeclaration.Outcome.rejected("x"));
 
         signIn(creator, STRANGER_EGN);
@@ -70,7 +70,7 @@ class DeclarationControllerTest {
         signIn(UUID.randomUUID(), OWNER_EGN);
         submit();
 
-        verify(submitDeclaration, times(2)).submit(any(), any(), any(), any(), any(), any(), any(), any());
+        verify(submitDeclaration, times(2)).submit(any(), any(), any(), any(), any(), any(), any(), any(), any());
     }
 
     private void submit() {

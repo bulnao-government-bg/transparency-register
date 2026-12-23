@@ -45,10 +45,11 @@ class CertificateServiceTest {
     private final ReadNomenclature readNomenclature = mock(ReadNomenclature.class);
     private final RenderCertificatePdf renderCertificatePdf = mock(RenderCertificatePdf.class);
     private CertificateService service;
+    private SealCertificateProvider certProvider;
 
     @BeforeEach
     void setUp(@TempDir Path tempDir) {
-        SealCertificateProvider certProvider = new SealCertificateProvider(
+        certProvider = new SealCertificateProvider(
                 tempDir.resolve("seal.p12").toString(), "test-password");
         service = new CertificateService(findRegistryRecord, repository, journal,
                 readJournal, readNomenclature, renderCertificatePdf, certProvider, BASE_URL);
@@ -99,12 +100,12 @@ class CertificateServiceTest {
     }
 
     @Test
-    void issue_locks_the_partida_chain_before_reading_the_latest_certificate() {
+    void issue_locks_the_partida_chain_before_reading_the_latest_certificate() throws IOException {
         RegistrationNumber number = RegistrationNumber.generate(2026, "0500", 1, 4);
         RegistryRecord record = naturalPersonRecord(number, RegistrationStatus.REGISTERED);
         when(repository.findLatestByRegistryRecordId(record.id())).thenReturn(Optional.of(new CertificateOfRegistration(
                 UUID.randomUUID(), java.time.Instant.now(), PublicPortalService.toPublicEntry(record), record.id(),
-                new byte[]{1})));
+                new CertificatePdfSigner(certProvider).seal(minimalPdf(), minimalSealImage()))));
 
         service.issue(record, ACTOR);
 
@@ -114,11 +115,12 @@ class CertificateServiceTest {
     }
 
     @Test
-    void issue_reuses_prior_certificate_when_snapshot_unchanged() {
+    void issue_reuses_prior_certificate_when_snapshot_and_seal_are_unchanged(@TempDir Path otherSeal) throws IOException {
         RegistrationNumber number = RegistrationNumber.generate(2026, "0500", 1, 2);
         RegistryRecord record = naturalPersonRecord(number, RegistrationStatus.REGISTERED);
         CertificateOfRegistration existing = new CertificateOfRegistration(UUID.randomUUID(),
-                java.time.Instant.now(), PublicPortalService.toPublicEntry(record), record.id(), new byte[]{1});
+                java.time.Instant.now(), PublicPortalService.toPublicEntry(record), record.id(),
+                new CertificatePdfSigner(certProvider).seal(minimalPdf(), minimalSealImage()));
         when(repository.findLatestByRegistryRecordId(record.id())).thenReturn(Optional.of(existing));
 
         CertificateOfRegistration result = service.issue(record, ACTOR);
@@ -127,6 +129,13 @@ class CertificateServiceTest {
         verify(renderCertificatePdf, never()).render(any());
         verify(repository, never()).save(any());
         verify(journal, never()).append(any(), any());
+
+        // Същата партида, но печатът е сменен: старото удостоверение вече не се връща.
+        when(renderCertificatePdf.render(any(CertificateContent.class))).thenReturn(minimalPdf());
+        when(renderCertificatePdf.renderSealWidgetImage(any(CertificateContent.class))).thenReturn(minimalSealImage());
+        var resealed = new CertificateService(findRegistryRecord, repository, journal, readJournal, readNomenclature,
+                renderCertificatePdf, new SealCertificateProvider(otherSeal.resolve("s.p12").toString(), "x"), BASE_URL);
+        assertThat(resealed.issue(record, ACTOR)).isNotEqualTo(existing);
     }
 
     @Test

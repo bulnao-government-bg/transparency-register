@@ -1,5 +1,6 @@
 package bg.bulnao.trbg.m09.adapter.out.regix;
 
+import bg.bulnao.trbg.kernel.BoundedHttp;
 import bg.bulnao.trbg.m09.domain.RegixCallLogEntry;
 import bg.bulnao.trbg.m09.domain.RegixUnavailableException;
 import bg.bulnao.trbg.m09.port.out.RegixCallLogPort;
@@ -101,7 +102,7 @@ final class RegixClient {
                     .header("SOAPAction", RegixSoap.SOAP_ACTION)
                     .POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8))
                     .build();
-            resp = http.send(req, HttpResponse.BodyHandlers.ofByteArray());
+            resp = BoundedHttp.send(http, req, HttpResponse.BodyHandlers.ofByteArray(), Duration.ofSeconds(20));
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             log.warn("RegiX {} — прекъснато", operation);

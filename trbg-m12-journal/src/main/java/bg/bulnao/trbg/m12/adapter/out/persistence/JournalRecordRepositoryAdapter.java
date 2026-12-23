@@ -144,6 +144,7 @@ class JournalRecordRepositoryAdapter implements JournalRecordRepository {
                 e.getTimestampAt(), e.getTimestampIssuer(), e.getTimestampToken());
         return JournalRecord.restore(
                 e.getId(), RegistryIdentifier.of(e.getAggregateId()), e.getEventType(), e.getPayloadJson(),
-                actor, e.getOccurredAt(), timestamp, e.getPreviousHash(), e.getHash());
+                actor, e.getOccurredAt(), timestamp, e.getPreviousHash(), e.getHash(),
+                JournalRecord.actorSeal(e.getActorType(), e.getActorRole(), e.getActorIdentifier()));
     }
 }

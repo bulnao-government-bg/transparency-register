@@ -6,6 +6,7 @@ import bg.bulnao.trbg.m01.domain.RegistrationNumber;
 import bg.bulnao.trbg.m02.domain.DeclarantCapacity;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * Подаване на декларациите по чл. 5, ал. 7 от Наредбата за вече заявена
@@ -23,14 +24,14 @@ import java.util.Optional;
  * </ul>
  * {@code declarantFullName/declarantNationalId} са само за записа в декларацията.
  * {@code authorizationDocument} е непразен само за AUTHORIZED_PERSON; {@code attachments} са
- * допълнителни PDF документи и не влияят на изхода.
+ * допълнителни PDF документи и не влияят на изхода. {@code accountId} е акаунтът на подателя (за RegiX).
  */
 public interface SubmitDeclaration {
 
     Outcome submit(RegistryIdentifier registryRecordId, DeclarantCapacity capacity,
                     String declarantFullName, String declarantNationalId,
                     List<SignedDeclaration> declarations, Optional<byte[]> authorizationDocument,
-                    List<Attachment> attachments, Actor actor);
+                    List<Attachment> attachments, UUID accountId, Actor actor);
 
     record SignedDeclaration(String signerIdentifier, byte[] document) {
     }

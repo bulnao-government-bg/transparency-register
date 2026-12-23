@@ -113,7 +113,21 @@ public class RegistryRecordService implements SubmitRegistration, CompleteRegist
     @Override
     @Transactional
     public RegistrationNumber register(RegistryIdentifier id, Actor actor) {
-        RegistryRecord record = loadOrThrow(id);
+        return register(lockAndLoad(id), actor);
+    }
+
+    @Override
+    @Transactional
+    public RegistrationNumber approve(RegistryIdentifier id, Actor actor) {
+        RegistryRecord record = lockAndLoad(id);
+        if (record.status() != RegistrationStatus.UNDER_REVIEW) {
+            throw new DomainException("Партидата не очаква преглед — опреснете работния списък.");
+        }
+        return register(record, actor);
+    }
+
+    private RegistrationNumber register(RegistryRecord record, Actor actor) {
+        RegistryIdentifier id = record.id();
         RegistrationNumber number = registrationNumberGenerator.next();
         var event = record.register(number, actor);
         repository.save(record);
@@ -128,7 +142,7 @@ public class RegistryRecordService implements SubmitRegistration, CompleteRegist
     @Transactional
     public void changeParticulars(RegistryIdentifier id, Particulars newParticulars, Optional<Principal> newPrincipal,
                                    List<String> policyAreas, List<String> areaOfInterest, Actor actor, String systemNote) {
-        RegistryRecord record = loadOrThrow(id);
+        RegistryRecord record = lockAndLoad(id);
         var event = record.changeParticulars(newParticulars, newPrincipal, policyAreas, areaOfInterest, actor);
         repository.save(record);
         journal.append(event, PayloadJson.serialize(
@@ -138,7 +152,7 @@ public class RegistryRecordService implements SubmitRegistration, CompleteRegist
     @Override
     @Transactional
     public void deregisterByRequest(RegistryIdentifier id, Actor actor) {
-        RegistryRecord record = loadOrThrow(id);
+        RegistryRecord record = lockAndLoad(id);
         var event = record.deregisterByRequest(actor);
         repository.save(record);
         journal.append(event, PayloadJson.serialize(new DeregisteredPayload(event.deregistrationType(), event.reason())));
@@ -150,7 +164,7 @@ public class RegistryRecordService implements SubmitRegistration, CompleteRegist
     @Override
     @Transactional
     public void deregisterOfficially(RegistryIdentifier id, String reason, Actor actor) {
-        RegistryRecord record = loadOrThrow(id);
+        RegistryRecord record = lockAndLoad(id);
         var event = record.deregisterOfficially(reason, actor);
         repository.save(record);
         journal.append(event, PayloadJson.serialize(new DeregisteredPayload(event.deregistrationType(), event.reason())));
@@ -212,7 +226,7 @@ public class RegistryRecordService implements SubmitRegistration, CompleteRegist
     @Override
     @Transactional
     public void discardDraft(RegistryIdentifier id, Actor actor) {
-        RegistryRecord record = loadOrThrow(id);
+        RegistryRecord record = lockAndLoad(id);
         if (record.status() != RegistrationStatus.DRAFT) {
             throw new DomainException("Може да се зарязва само недовършена чернова (DRAFT), не подадена партида.");
         }
@@ -222,7 +236,7 @@ public class RegistryRecordService implements SubmitRegistration, CompleteRegist
     @Override
     @Transactional
     public void addDraftActs(RegistryIdentifier id, List<DraftActReference> newDraftActs, Actor actor) {
-        RegistryRecord record = loadOrThrow(id);
+        RegistryRecord record = lockAndLoad(id);
         var event = record.addDraftActs(newDraftActs, actor);
         repository.save(record);
         journal.append(event, PayloadJson.serialize(new DraftActsAddedPayload(event.addedDraftActs())));
@@ -231,7 +245,7 @@ public class RegistryRecordService implements SubmitRegistration, CompleteRegist
     @Override
     @Transactional
     public void markUnderReview(RegistryIdentifier id, Actor actor) {
-        RegistryRecord record = loadOrThrow(id);
+        RegistryRecord record = lockAndLoad(id);
         var event = record.markUnderReview(actor);
         repository.save(record);
         journal.append(event, PayloadJson.serialize(record.particulars()));
@@ -243,7 +257,7 @@ public class RegistryRecordService implements SubmitRegistration, CompleteRegist
     @Override
     @Transactional
     public void requestCorrections(RegistryIdentifier id, String instructions, Actor actor) {
-        RegistryRecord record = loadOrThrow(id);
+        RegistryRecord record = lockAndLoad(id);
         var event = record.requestCorrections(instructions, actor);
         repository.save(record);
         journal.append(event, PayloadJson.serialize(new CorrectionsPayload(instructions)));
@@ -252,7 +266,7 @@ public class RegistryRecordService implements SubmitRegistration, CompleteRegist
     @Override
     @Transactional
     public void deleteSubmissionData(RegistryIdentifier id, String reason, Actor actor) {
-        RegistryRecord record = loadOrThrow(id);
+        RegistryRecord record = lockAndLoad(id);
         var event = record.deleteSubmissionData(reason, actor);
         repository.save(record);
         journal.append(event, PayloadJson.serialize(new DeletionPayload(reason)));
@@ -260,7 +274,10 @@ public class RegistryRecordService implements SubmitRegistration, CompleteRegist
                 Map.of("reason", Objects.toString(reason, "")), actor);
     }
 
-    private RegistryRecord loadOrThrow(RegistryIdentifier id) {
+    /** Заключване ПРЕДИ прочитането: save() записва всички колони, затова действие върху остаряло копие би
+     * върнало назад паралелно (напр. служебно заличена партида отново става вписана). */
+    private RegistryRecord lockAndLoad(RegistryIdentifier id) {
+        journal.lockChain(id);
         return repository.findById(id)
                 .orElseThrow(() -> new DomainException("Няма партида с идентификатор " + id));
     }

@@ -99,6 +99,31 @@ class PadesSignatureValidationAdapterTest {
         assertThat(result.signerIdentity()).isEqualTo("9005171234");
     }
 
+    /** 60 MB нули в служебен поток: без проверката PDFBox ги разгъва в паметта още при отварянето. */
+    @Test
+    void refuses_a_small_file_that_inflates_to_an_unreasonable_size() throws Exception {
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        out.write("%PDF-1.5\n1 0 obj\n<</Type/ObjStm/N 1/First 4/Filter/FlateDecode>>stream\r\n".getBytes());
+        java.util.zip.DeflaterOutputStream deflated = new java.util.zip.DeflaterOutputStream(out);
+        for (int i = 0; i < 60; i++) {
+            deflated.write(new byte[1024 * 1024]);
+        }
+        deflated.finish();
+        out.write("\nendstream\nendobj\n%%EOF".getBytes());
+
+        assertRefusedBeforeParsing(out.toByteArray(), "Разгънатият PDF надвишава допустимия размер.");
+        assertRefusedBeforeParsing("%PDF-1.5 <</Filter/#4cZWDecode>>".getBytes(),
+                "PDF с шифроване или необичайно кодиране не се приема.");
+    }
+
+    private void assertRefusedBeforeParsing(byte[] pdf, String reason) throws Exception {
+        var check = PadesSignatureValidationAdapter.class.getDeclaredMethod("requireReasonableSize", byte[].class);
+        check.setAccessible(true);
+        assertThatThrownBy(() -> check.invoke(null, (Object) pdf)).hasRootCauseMessage(reason);
+        assertThat(adapter.signedRevision(pdf)).isSameAs(pdf);
+        assertThat(adapter.validate(pdf, SignatureFormat.PADES, "h", "9005171234").valid()).isFalse();
+    }
+
     @Test
     void rejects_when_declarant_identity_does_not_match_certificate() throws Exception {
         KeyPair keyPair = generateKeyPair();

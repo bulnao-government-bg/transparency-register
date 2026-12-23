@@ -261,6 +261,12 @@ function RegistrationDetailContent({ record, displayName, isNatural, actTypeName
 
       <p className="row-actions" style={{ marginTop: "1.5rem" }}>
         <Link to="/account/registrations">Обратно към списъка</Link>
+        {record.status === "CORRECTIONS_REQUESTED" && (
+          <>
+            <Link to={`/account/registrations/${record.id}/particulars`}>Поправи данните</Link>
+            <Link to={`/account/register/${record.id}`}>Подай документи или нова декларация</Link>
+          </>
+        )}
         {record.status === "REGISTERED" && !deregistered && (
           <>
             <Link to={`/account/registrations/${record.id}/particulars`}>Промяна на обстоятелства</Link>

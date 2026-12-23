@@ -109,7 +109,8 @@ class ReportingServiceTest {
         LocalDate to = LocalDate.of(2026, 7, 5);
         List<Meeting> meetings = Stream.of(from.minusDays(1), from, to, to.plusDays(1))
                 .map(date -> meetingWithAttendees("ART5-001", date,
-                        new Attendee("Иван Иванов", "ivan@example.bg", Optional.empty(), Optional.of("РИ-2026-000001"))))
+                        new Attendee("Иван Иванов", "ivan@example.bg", Optional.empty(), Optional.of("РИ-2026-000001")),
+                        new Attendee("Мария Петрова", "maria@example.bg", Optional.empty(), Optional.of("РИ-2026-000001"))))
                 .toList();
         when(findMeeting.findAll()).thenReturn(meetings);
         ReportingService service = new ReportingService(mock(ListReviewQueue.class), findMeeting, mock(ReadJournal.class));

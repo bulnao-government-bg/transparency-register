@@ -60,6 +60,16 @@ export default function LoginPage() {
     );
   }
 
+  if (eauthMode === "error") {
+    return (
+      <LoginShell>
+        <h1>Входът не е достъпен</h1>
+        <p className="lead" role="alert">Няма връзка със системата. Опитайте отново след малко.</p>
+        <button type="button" onClick={retryCert}>Опитай пак</button>
+      </LoginShell>
+    );
+  }
+
   // Реален деплой (зад шлюза): входът е САМО с квалифициран електронен подпис, проверен от шлюза.
   // Тук се стига, ако сертификатът не е стигнал/разпознат — dev панелът с ЕГН не работи (мок ендпойнтите са 404).
   if (eauthMode !== "mock") {

@@ -201,9 +201,13 @@ public class DeregistrationRequestService implements ManageDeregistrationRequest
         boolean resubmission = request.status() == Status.CORRECTIONS_REQUESTED;
         requireEligible(record, Optional.empty());
 
-        if (declarations == null || declarations.isEmpty()) {
-            throw new DomainException("Прикачете поне една подписана декларация.");
-        }
+        // Както при вписването (DeclarationService#submit): при непроменени данни вече подписаното важи.
+        List<DeregistrationRequestRepository.Document> previous = resubmission
+                ? repository.listSubmittedDocuments(request.id()) : List.of();
+        boolean stillValid = !previous.isEmpty() && (record.lastModifiedAt() == null || previous.stream()
+                .noneMatch(d -> d.createdAt().isBefore(record.lastModifiedAt())));
+        DeclarationService.requireFiles(declarations.isEmpty(), authorizationDocument.isPresent()
+                || (attachments != null && !attachments.isEmpty()), resubmission, stillValid);
         List<Person> signers = DeclarationPreviewService.signers(record);
         Set<String> signedIds = new HashSet<>();
         List<NewDocument> documents = new ArrayList<>();
@@ -238,6 +242,18 @@ public class DeregistrationRequestService implements ManageDeregistrationRequest
             throw new DomainException(firstFailure);
         }
         DeclarationService.validateAttachments(attachments);
+        for (DeregistrationRequestRepository.Document d : previous) {
+            boolean keep = switch (d.kind()) {
+                case SIGNED_DECLARATION -> stillValid && signedIds.add(d.signerIdentifier());
+                case AUTHORIZATION -> stillValid && authorizationDocument.isEmpty();
+                case ATTACHMENT -> true;
+                case SEAL -> false;
+            };
+            if (keep) {
+                documents.add(new NewDocument(d.kind(), d.signerIdentifier(), d.label(), d.sha256(),
+                        repository.downloadDocument(request.id(), d.id()).orElseThrow(), d.signatureValid(), d.failureReason()));
+            }
+        }
 
         Optional<String> reviewNote = Optional.empty();
         if (record.particulars() instanceof LegalEntityParticulars lp) {
@@ -251,12 +267,16 @@ public class DeregistrationRequestService implements ManageDeregistrationRequest
             }
         }
         if (capacity == DeclarantCapacity.AUTHORIZED_PERSON) {
-            byte[] authorization = authorizationDocument.orElseThrow(() -> new DomainException(
-                    "Не сте самото лице/законен представител — прикачете пълномощно, което изрично обхваща заличаване."));
-            DeclarationService.requirePdf(authorization, "Пълномощното трябва да е във формат PDF.",
-                    "Пълномощното надвишава 10 MB.");
-            documents.add(new NewDocument(DocumentKind.AUTHORIZATION, null, "Пълномощно", sha256(authorization),
-                    authorization, null, null));
+            if (authorizationDocument.isPresent()) {
+                byte[] authorization = authorizationDocument.get();
+                DeclarationService.requirePdf(authorization, "Пълномощното трябва да е във формат PDF.",
+                        "Пълномощното надвишава 10 MB.");
+                documents.add(new NewDocument(DocumentKind.AUTHORIZATION, null, "Пълномощно", sha256(authorization),
+                        authorization, null, null));
+            } else if (documents.stream().noneMatch(d -> d.kind() == DocumentKind.AUTHORIZATION)) {
+                throw new DomainException(
+                        "Не сте самото лице/законен представител — прикачете пълномощно, което изрично обхваща заличаване.");
+            }
             String note = "Подадено от упълномощено лице — проверете дали пълномощното изрично обхваща заличаване.";
             reviewNote = Optional.of(reviewNote.map(n -> n + "; " + note).orElse(note));
         }

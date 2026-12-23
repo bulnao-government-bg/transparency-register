@@ -19,9 +19,10 @@ import {
  * AddDraftActsPage остават непроменени) — прави "Допълнителна информация" read-only, докато
  * lookup-ът е попълнил линка автоматично (само за М04's "Вписване на среща" стъпка 5 и
  * DraftActsPage.jsx засега — изрично opt-in per-употреба).
+ * {@code optional} — целият ред е по избор (NewMeetingPage): отворен, но празен, не спира подаването.
  * {@code linkRequired} — сървърът не приема акт без линк (DraftActsPage). {@code noLinkHint} — какво се губи без него.
  */
-export default function DraftActRow({ d, onUpdate, onRemove, canRemove, onIdBlur, lockDescriptionOnAutoFill = false, linkRequired = false, noLinkHint }) {
+export default function DraftActRow({ d, onUpdate, onRemove, canRemove, onIdBlur, lockDescriptionOnAutoFill = false, linkRequired = false, optional = false, noLinkHint }) {
   const isSearchable = d.actType === ACT_TYPE_CONSULTATION || d.actType === ACT_TYPE_PARLIAMENT_SIGNATURE;
   const isAutoFilled = isSearchable && d.lookupState === "found";
 
@@ -41,7 +42,7 @@ export default function DraftActRow({ d, onUpdate, onRemove, canRemove, onIdBlur
           type="ACTTYPE"
           value={d.actType}
           onChange={(v) => changeKey("actType", v)}
-          required
+          required={!optional}
           placeholder="Вид на акта..."
           orderCodes={ACT_TYPE_ORDER}
         />
@@ -95,7 +96,7 @@ export default function DraftActRow({ d, onUpdate, onRemove, canRemove, onIdBlur
         value={d.actDescription}
         onChange={(e) => onUpdate("actDescription", e.target.value)}
         readOnly={lockDescriptionOnAutoFill && isAutoFilled}
-        required
+        required={!optional}
       />
 
       {d.actType === ACT_TYPE_CONSULTATION && d.lookupState === "loading" && (

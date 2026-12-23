@@ -14,6 +14,8 @@ interface NotificationJpaRepository extends JpaRepository<NotificationEntity, UU
 
     List<NotificationEntity> findByRegistryRecordId(UUID registryRecordId);
 
+    List<NotificationEntity> findByRegistryRecordIdInAndChannel(Collection<UUID> registryRecordIds, String channel);
+
     List<NotificationEntity> findByRecipientRole(String recipientRole);
 
     Page<NotificationEntity> findByChannel(String channel, Pageable pageable);

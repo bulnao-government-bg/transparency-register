@@ -157,6 +157,12 @@ public class NotificationService implements SendNotification, FindNotifications,
 
     @Override
     @Transactional(readOnly = true)
+    public List<Notification> findInboxByRegistryRecordIds(List<RegistryIdentifier> registryRecordIds) {
+        return repository.findInboxByRegistryRecordIds(registryRecordIds);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<Notification> findWithoutTarget() {
         return repository.findWithoutTarget();
     }

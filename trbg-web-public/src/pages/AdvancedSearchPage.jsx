@@ -126,7 +126,10 @@ export default function AdvancedSearchPage() {
       setResult(null);
       return;
     }
-    pushParams(form, 0);
+    // Същите критерии не задействат ефекта — напр. нов опит след грешка.
+    const unchanged = criteria && page === 0 && Object.keys(EMPTY).every((k) => form[k].trim() === criteria[k].trim());
+    if (unchanged) runSearch(criteria, 0);
+    else pushParams(form, 0);
   }
 
   function handleReset() {

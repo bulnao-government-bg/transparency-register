@@ -51,6 +51,8 @@ public class DeclarationSignatureEntity {
 
     public UUID getId() { return id; }
     public UUID getDeclarationId() { return declarationId; }
+    public String getSignerIdentifier() { return signerIdentifier; }
+    public String getSignerIdentity() { return signerIdentity; }
     public String getSignerFullName() { return signerFullName; }
     public byte[] getDocument() { return document; }
 }

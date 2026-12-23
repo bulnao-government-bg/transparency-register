@@ -149,8 +149,7 @@ public final class UserAccount {
     /** Одобрение на заявка (само {@link RegistrationStatus#PENDING_APPROVAL}) — активира потребителя. */
     public UserAccount approved() {
         if (registrationStatus != RegistrationStatus.PENDING_APPROVAL) {
-            throw new DomainException("Само чакаща одобрение заявка може да бъде одобрена (текущ статус: "
-                    + registrationStatus + ").");
+            throw new DomainException("Само чакаща одобрение заявка може да бъде одобрена.");
         }
         return new UserAccount(id, username, role, personIdentifier, fullName, true, createdAt,
                 authorityBodyCode, RegistrationStatus.ACTIVE, authorizationOrderDocument, null, email);
@@ -160,8 +159,7 @@ public final class UserAccount {
      * {@code reason} е задължителен — вижда се от заявителя (известие) и в одитния журнал. */
     public UserAccount rejected(String reason) {
         if (registrationStatus != RegistrationStatus.PENDING_APPROVAL) {
-            throw new DomainException("Само чакаща одобрение заявка може да бъде отказана (текущ статус: "
-                    + registrationStatus + ").");
+            throw new DomainException("Само чакаща одобрение заявка може да бъде отказана.");
         }
         if (reason == null || reason.isBlank()) {
             throw new DomainException("Мотивите за отказ са задължителни.");
@@ -174,8 +172,7 @@ public final class UserAccount {
      * чакаща или отхвърлена заявка минава единствено през {@link #approved()} / нова регистрация. */
     public UserAccount withActive(boolean newActive) {
         if (newActive && registrationStatus != RegistrationStatus.ACTIVE) {
-            throw new DomainException("Само одобрен акаунт може да бъде активиран (текущ статус: "
-                    + registrationStatus + ").");
+            throw new DomainException("Само одобрен акаунт може да бъде активиран.");
         }
         return new UserAccount(id, username, role, personIdentifier, fullName, newActive, createdAt,
                 authorityBodyCode, registrationStatus, authorizationOrderDocument, rejectionReason, email);

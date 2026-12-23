@@ -146,6 +146,7 @@ public class ReportingService implements GenerateStatisticsReport, MonitorDeadli
             meeting.attendees().stream()
                     .map(a -> a.registrationNumber())
                     .flatMap(Optional::stream)
+                    .distinct() // няколко души от едно дружество са една среща
                     .forEach(number -> counts.merge(number, 1L, Long::sum));
         }
         return counts.entrySet().stream()

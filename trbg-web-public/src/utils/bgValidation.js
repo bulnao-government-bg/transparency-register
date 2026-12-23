@@ -5,9 +5,7 @@
  * страница е на български. Единственият надежден начин да се override-нат е
  * {@code setCustomValidity()} на всяко поле, задействан от {@code invalid} събитието.
  *
- * Ползване: {@code useEffect(() => applyBulgarianValidationMessages(formRef.current), [])} —
- * закача се веднъж на формата (capture-фаза event delegation, работи за всички вложени
- * input/select/textarea, включително динамично добавени repeatable редове).
+ * Закача се веднъж за целия документ (main.jsx) — важи за всички форми.
  */
 const MESSAGE_BY_VALIDITY_KEY = {
   valueMissing: "Полето е задължително.",
@@ -21,40 +19,28 @@ const MESSAGE_BY_VALIDITY_KEY = {
   badInput: "Невалидна стойност.",
 };
 
-export function bulgarianValidationMessage(target) {
-  const validity = target.validity;
-  if (!validity || validity.valid) {
-    return "";
-  }
-  for (const key of Object.keys(MESSAGE_BY_VALIDITY_KEY)) {
-    if (validity[key]) {
-      return MESSAGE_BY_VALIDITY_KEY[key];
-    }
-  }
-  return "Невалидна стойност.";
+function bulgarianValidationMessage(validity) {
+  const key = Object.keys(MESSAGE_BY_VALIDITY_KEY).find((k) => validity[k]);
+  return key ? MESSAGE_BY_VALIDITY_KEY[key] : "Невалидна стойност.";
 }
 
-/** Връща cleanup функция — извикайте я в useEffect return, за да махне слушателите. */
-export function applyBulgarianValidationMessages(formEl) {
-  if (!formEl) {
-    return () => {};
+export function installBulgarianValidationMessages() {
+  const marked = new Set(); // полетата с наше съобщение — чуждите (напр. DateInput) не се пипат
+
+  function clear(field) {
+    if (marked.delete(field)) field.setCustomValidity("");
   }
-  const handleInvalid = (e) => {
-    if (typeof e.target.setCustomValidity === "function") {
-      e.target.setCustomValidity(bulgarianValidationMessage(e.target));
-    }
-  };
-  const clearCustomValidity = (e) => {
-    if (typeof e.target.setCustomValidity === "function") {
-      e.target.setCustomValidity("");
-    }
-  };
-  formEl.addEventListener("invalid", handleInvalid, true);
-  formEl.addEventListener("input", clearCustomValidity, true);
-  formEl.addEventListener("change", clearCustomValidity, true);
-  return () => {
-    formEl.removeEventListener("invalid", handleInvalid, true);
-    formEl.removeEventListener("input", clearCustomValidity, true);
-    formEl.removeEventListener("change", clearCustomValidity, true);
-  };
+
+  document.addEventListener("invalid", (e) => {
+    if (!e.target.validity || e.target.validity.customError) return;
+    e.target.setCustomValidity(bulgarianValidationMessage(e.target.validity));
+    marked.add(e.target);
+  }, true);
+  document.addEventListener("input", (e) => clear(e.target), true);
+  document.addEventListener("change", (e) => clear(e.target), true);
+  // Поле, попълнено от справка (без input събитие), не бива да остане „невалидно“: преди всяко
+  // подаване проверката започва начисто. Enter във форма също минава през click на бутона.
+  document.addEventListener("click", (e) => {
+    if (e.target.closest?.("button, input[type=submit]")) [...marked].forEach(clear);
+  }, true);
 }

@@ -9,6 +9,8 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.nio.charset.StandardCharsets;
@@ -24,9 +26,10 @@ import java.util.function.Supplier;
  * Повторна заявка със същия ключ (от същия клиент, същата операция и тяло) връща
  * оригиналния отговор без да изпълнява действието повторно.
  *
- * <p>Редът в {@code partner_request} се вмъква в „резервирано" състояние ПРЕДИ
- * действието — UNIQUE constraint-ът (client_id, idempotency_key) е мутекс, така
- * че два едновременни първи опита не могат и двата да изпълнят действието.
+ * <p>Редът в {@code partner_request} се вмъква ПРЕДИ действието — UNIQUE constraint-ът
+ * (client_id, idempotency_key) е мутекс: вторият едновременен опит изчаква първия. Редът,
+ * действието и отговорът са в ЕДНА транзакция: при грешка или спиране на приложението по
+ * средата нищо не остава записано — нито срещата, нито зает ключ — и опитът може да се повтори.
  */
 @Component
 class PartnerIdempotency {
@@ -35,10 +38,13 @@ class PartnerIdempotency {
 
     private final PartnerRequestStore store;
     private final ObjectMapper objectMapper;
+    private final TransactionTemplate tx;
 
-    PartnerIdempotency(PartnerRequestStore store, ObjectMapper objectMapper) {
+    PartnerIdempotency(PartnerRequestStore store, ObjectMapper objectMapper,
+                       PlatformTransactionManager transactionManager) {
         this.store = store;
         this.objectMapper = objectMapper;
+        this.tx = new TransactionTemplate(transactionManager);
     }
 
     /**
@@ -59,24 +65,28 @@ class PartnerIdempotency {
             return replay(existing.get(), hash);
         }
 
-        PartnerRequestEntity reserved;
         try {
-            reserved = store.reserve(clientId, idempotencyKey, hash, operatorReference);
-        } catch (DataIntegrityViolationException raced) {
+            return tx.execute(status -> {
+                PartnerRequestEntity reserved;
+                try {
+                    reserved = store.reserve(clientId, idempotencyKey, hash, operatorReference);
+                } catch (DataIntegrityViolationException e) {
+                    throw new KeyTakenException(e);
+                }
+                Object result = action.get();
+                store.complete(reserved, HttpStatus.OK.value(), serialize(result));
+                return ResponseEntity.ok(result);
+            });
+        } catch (KeyTakenException raced) {
             return replay(store.find(clientId, idempotencyKey).orElseThrow(() -> raced), hash);
         }
+    }
 
-        Object result;
-        try {
-            result = action.get();
-        } catch (RuntimeException actionFailed) {
-            store.release(reserved); // освобождаваме ключа — клиентът може да опита пак
-            throw actionFailed;
+    /** Паралелен опит със същия ключ е записан пръв — различима от нарушение вътре в самото действие. */
+    private static final class KeyTakenException extends RuntimeException {
+        KeyTakenException(Throwable cause) {
+            super("Зает Idempotency-Key", cause);
         }
-
-        String body = serialize(result);
-        store.complete(reserved, HttpStatus.OK.value(), body);
-        return ResponseEntity.ok(result);
     }
 
     private ResponseEntity<Object> replay(PartnerRequestEntity stored, String hash) {
@@ -84,7 +94,7 @@ class PartnerIdempotency {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Idempotency-Key вече е използван с различна заявка (друга операция или тяло).");
         }
-        if (stored.isPending()) {
+        if (stored.isPending()) { // само редове от версия, която резервираше ключа в отделна транзакция
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Заявка със същия Idempotency-Key се обработва в момента. Опитайте отново след малко.");
         }

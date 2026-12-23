@@ -149,13 +149,27 @@ public class DeclarationService implements SubmitDeclaration, ListDeclarationDoc
         if (record.status() != RegistrationStatus.DRAFT && record.status() != RegistrationStatus.SUBMITTED
                 && record.status() != RegistrationStatus.CORRECTIONS_REQUESTED) {
             throw new DomainException(
-                    "Партидата не приема декларация в текущия си статус (" + record.status() + ").");
+                    "Партидата не приема декларация в текущия си статус.");
         }
-        if (record.status() == RegistrationStatus.CORRECTIONS_REQUESTED) {
-            requireCorrectionsDeadline(registryRecordId);
+        boolean correcting = record.status() == RegistrationStatus.CORRECTIONS_REQUESTED;
+        List<JournalRecord> history = correcting ? readJournal.readChain(registryRecordId) : List.of();
+        if (correcting) {
+            requireCorrectionsDeadline(history);
         }
-        if (declarations == null || declarations.isEmpty()) {
-            throw new DomainException("Прикачете поне една подписана декларация.");
+        // Нередовности само за допълнителни документи: при непроменени данни приетите по-рано подписи и
+        // пълномощното важат и се пренасят в новото подаване — длъжностното лице вижда пълния комплект.
+        Optional<Declaration> previous = correcting ? declarationRepository.findLatestAccepted(registryRecordId)
+                : Optional.empty();
+        Optional<Declaration> stillValid = previous.filter(p -> !p.signatures().isEmpty() && history.stream()
+                .noneMatch(e -> e.eventType().equals("ParticularsChanged") && e.occurredAt().isAfter(p.submittedAt())));
+        boolean documentsOnly = declarations.isEmpty();
+        requireFiles(documentsOnly, authorizationDocument.isPresent() || (attachments != null && !attachments.isEmpty()),
+                correcting, stillValid.isPresent());
+        Optional<byte[]> authorization = authorizationDocument
+                .or(() -> stillValid.flatMap(Declaration::authorizationDocument));
+        if (capacity == DeclarantCapacity.AUTHORIZED_PERSON && authorization.isEmpty()) {
+            throw new DomainException("Деклариращият не е самото лице/законен представител — прикачете подписаните "
+                    + "декларации и пълномощно.");
         }
         List<Person> signers = DeclarationPreviewService.signers(record);
         Set<String> signedIds = new HashSet<>();
@@ -175,10 +189,17 @@ public class DeclarationService implements SubmitDeclaration, ListDeclarationDoc
                     .orElseThrow(() -> new DomainException(
                             "Лицето " + d.signerIdentifier() + " не е подписващ по тази партида."));
             seals.add(sealRepository.find(registryRecordId, signer.identifier())
-                    .orElseThrow(() -> new DomainException(
-                            "Свалете декларацията за " + signer.fullName() + " отново — липсва запечатан образец.")));
+                    .filter(seal -> !DeclarationPreviewService.isStale(seal, record))
+                    .orElseThrow(() -> new DomainException("Свалете декларацията за " + signer.fullName()
+                            + " отново и я подпишете — няма запечатан образец с актуалните данни.")));
             signing.add(signer);
         }
+        List<DeclarationSignature> carried = stillValid.map(Declaration::signatures).orElse(List.of()).stream()
+                .filter(s -> !signedIds.contains(s.signerIdentifier()))
+                .map(s -> new DeclarationSignature(RegistryIdentifier.generate(), s.signerIdentifier(),
+                        s.signerFullName(), s.validationResult(), s.document()))
+                .toList();
+        carried.forEach(s -> signedIds.add(s.signerIdentifier()));
         validateAttachments(attachments);
         authorizationDocument.ifPresent(document -> requirePdf(document, "Пълномощното трябва да е във формат PDF.",
                 "Пълномощното надвишава 10 MB."));
@@ -214,24 +235,56 @@ public class DeclarationService implements SubmitDeclaration, ListDeclarationDoc
                         + result.failureReasonOptional().orElse("невалиден подпис");
             }
         }
-        List<DeclarationAttachment> savedAttachments = (attachments == null ? List.<Attachment>of() : attachments).stream()
+        signatures.addAll(carried);
+        List<DeclarationAttachment> newAttachments = (attachments == null ? List.<Attachment>of() : attachments).stream()
                 .map(a -> new DeclarationAttachment(RegistryIdentifier.generate(),
                         a.description() == null ? Optional.empty() : a.description(), a.document()))
                 .toList();
+        List<DeclarationAttachment> savedAttachments = new ArrayList<>(newAttachments);
+        previous.map(Declaration::attachments).orElse(List.of()).forEach(a -> savedAttachments.add(
+                new DeclarationAttachment(RegistryIdentifier.generate(), a.description(), a.document())));
         SignatureValidationResult overall = signatures.stream().map(DeclarationSignature::validationResult)
                 .filter(r -> !r.valid()).findFirst().orElse(signatures.get(0).validationResult());
 
         Declaration declaration = new Declaration(
                 RegistryIdentifier.generate(), registryRecordId, declarantFullName, declarantNationalId,
-                capacity, SignatureFormat.PADES, overall, Instant.now(), authorizationDocument,
+                capacity, SignatureFormat.PADES, overall, Instant.now(), authorization,
                 Optional.empty(), signatures, savedAttachments);
         Optional<String> note = reviewNote;
         String failure = firstFailure;
+        String newDocuments = describeNew(authorizationDocument.isPresent(), newAttachments);
         return tx.execute(status -> {
             journal.lockChain(registryRecordId); // преди прочитането — нощната задача по чл. 7, ал. 3 изчаква
             requireUnchanged(record, findRegistryRecord.findById(registryRecordId));
-            return store(record, declaration, note, failure, actor);
+            return store(record, declaration, note, failure, documentsOnly, newDocuments, actor);
         });
+    }
+
+    /** Какво трябва да носи подаването; {@code stillValid}: важат ли подписаните преди указанията декларации. */
+    static void requireFiles(boolean noDeclarations, boolean otherFiles, boolean correcting, boolean stillValid) {
+        if (!noDeclarations) {
+            return;
+        }
+        if (!correcting) {
+            throw new DomainException("Прикачете поне една подписана декларация.");
+        }
+        if (!stillValid) {
+            throw new DomainException("По-рано подписаната декларация не важи за текущите данни по партидата — "
+                    + "изтеглете новата декларация, подпишете я и я приложете.");
+        }
+        if (!otherFiles) {
+            throw new DomainException("Приложете поне един документ.");
+        }
+    }
+
+    /** Новите файлове в известието до длъжностното лице — в списъка те са заедно с пренесените. */
+    private static String describeNew(boolean authorization, List<DeclarationAttachment> attachments) {
+        List<String> names = new ArrayList<>();
+        if (authorization) {
+            names.add("пълномощно");
+        }
+        attachments.forEach(a -> names.add(a.description().map(d -> "„" + d + "“").orElse("документ без описание")));
+        return names.isEmpty() ? "" : " Нови документи: " + String.join(", ", names) + ".";
     }
 
     /** Проверките са направени върху {@code checked}; ако партидата вече е друга, резултатът им не важи. */
@@ -244,7 +297,7 @@ public class DeclarationService implements SubmitDeclaration, ListDeclarationDoc
     }
 
     private Outcome store(RegistryRecord record, Declaration declaration, Optional<String> reviewNote,
-                          String firstFailure, Actor actor) {
+                          String firstFailure, boolean documentsOnly, String newDocuments, Actor actor) {
         RegistryIdentifier registryRecordId = record.id();
         declarationRepository.save(declaration);
 
@@ -273,12 +326,18 @@ public class DeclarationService implements SubmitDeclaration, ListDeclarationDoc
         // не се вписва директно, и служителят се уведомява.
         if (record.status() == RegistrationStatus.CORRECTIONS_REQUESTED) {
             reviewSubmission.markUnderReview(registryRecordId, actor);
-            sendNotification.sendRaw(Optional.of(new NotificationTarget.ForRegistryRecord(registryRecordId)),
-                    NotificationChannel.INTERNAL_INBOX, Optional.empty(), "Коригирана декларация за преглед",
-                    "Представителят на интереси е отстранил нередовностите и е подал наново декларация "
-                            + "за партида " + registryRecordId + ". Партидата е върната в работния списък."
-                            + signingMessage, actor);
-            return Outcome.underReview("подадена е коригирана декларация след дадени указания — длъжностното лице ще провери отстраняването на нередовностите"
+            // Заявителят получава отделно потвърждение от markUnderReview („Партидата е в проверка").
+            sendNotification.sendRaw(Optional.of(new NotificationTarget.ForRole(Actor.Role.AUDIT_OFFICE_OFFICIAL)),
+                    NotificationChannel.INTERNAL_INBOX, Optional.empty(),
+                    documentsOnly ? "Допълнителни документи за преглед" : "Коригирана декларация за преглед",
+                    (documentsOnly
+                            ? "Представителят на интереси е приложил допълнителни документи по партида " + registryRecordId
+                                    + ". Данните не са променени и подписаната по-рано декларация важи."
+                            : "Представителят на интереси е отстранил нередовностите и е подал наново декларация "
+                                    + "за партида " + registryRecordId + ".")
+                            + newDocuments + " Партидата е върната в работния списък." + signingMessage, actor);
+            return Outcome.underReview((documentsOnly ? "приложени са допълнителни документи" : "подадена е коригирана декларация")
+                    + " след дадени указания — длъжностното лице ще провери отстраняването на нередовностите"
                     + signingReason);
         }
 
@@ -303,8 +362,8 @@ public class DeclarationService implements SubmitDeclaration, ListDeclarationDoc
     }
 
     /** Срокът тече от последните указания в журнала (както в работния списък на М03). */
-    private void requireCorrectionsDeadline(RegistryIdentifier registryRecordId) {
-        readJournal.readChain(registryRecordId).stream()
+    private static void requireCorrectionsDeadline(List<JournalRecord> history) {
+        history.stream()
                 .filter(e -> e.eventType().equals("CorrectionsRequested"))
                 .map(JournalRecord::occurredAt)
                 .max(Comparator.naturalOrder())
@@ -317,7 +376,7 @@ public class DeclarationService implements SubmitDeclaration, ListDeclarationDoc
     }
 
     private void notifySigningReview(RegistryIdentifier registryRecordId, String note, Actor actor) {
-        sendNotification.sendRaw(Optional.of(new NotificationTarget.ForRegistryRecord(registryRecordId)),
+        sendNotification.sendRaw(Optional.of(new NotificationTarget.ForRole(Actor.Role.AUDIT_OFFICE_OFFICIAL)),
                 NotificationChannel.INTERNAL_INBOX, Optional.empty(), "Декларация за преглед — начин на представляване",
                 "Партида " + registryRecordId + " е в проверка: " + note + ".", actor);
     }

@@ -115,6 +115,28 @@ class DeregistrationRequestServiceTest {
         assertThat(repository.findById(requestId).orElseThrow().status()).isEqualTo(Status.COMPLETED);
     }
 
+    /** Указания само за документ: подписаната декларация и пълномощното се пренасят, без нов подпис. */
+    @Test
+    void corrections_with_unchanged_data_need_only_the_requested_documents() {
+        RegistryRecord record = registered(Instant.now().minus(400, ChronoUnit.DAYS));
+        service.start(record.id(), ACCOUNT, IVAN, ACTOR);
+        sealFor(record);
+        when(validation.validate(any(), any(), any(), any())).thenReturn(SignatureValidationResult.valid(IVAN, Instant.now()));
+        service.submit(record.id(), ACCOUNT, IVAN, DeclarantCapacity.AUTHORIZED_PERSON,
+                List.of(new SignedDeclaration(IVAN, DOC)), Optional.of(DOC), List.of(), ACTOR);
+        service.requestCorrections(RegistryIdentifier.of(service.listOpen().get(0).requestId()), "Липсва протокол.", ACTOR);
+
+        assertThatThrownBy(() -> service.submit(record.id(), ACCOUNT, IVAN, DeclarantCapacity.AUTHORIZED_PERSON,
+                List.of(), Optional.empty(), List.of(), ACTOR))
+                .isInstanceOf(DomainException.class).hasMessageContaining("поне един документ");
+
+        var attachment = new bg.bulnao.trbg.m02.port.in.SubmitDeclaration.Attachment(Optional.of("Протокол"), DOC);
+        assertThat(service.submit(record.id(), ACCOUNT, IVAN, DeclarantCapacity.AUTHORIZED_PERSON,
+                List.of(), Optional.empty(), List.of(attachment), ACTOR)).isEqualTo(Status.UNDER_REVIEW);
+        assertThat(repository.submitted).extracting(d -> d.kind().name())
+                .containsExactlyInAnyOrder("SIGNED_DECLARATION", "AUTHORIZATION", "ATTACHMENT");
+    }
+
     @Test
     void validates_and_stores_the_signed_revision_not_the_uploaded_file() {
         RegistryRecord record = registered(Instant.now().minus(400, ChronoUnit.DAYS));
@@ -224,6 +246,7 @@ class DeregistrationRequestServiceTest {
     /** In-memory заместител на V57 таблиците. */
     private static final class FakeRepository implements DeregistrationRequestRepository {
         List<NewDocument> submitted = List.of();
+        Instant submittedAt;
         private final Map<RegistryIdentifier, DeregistrationRequest> requests = new LinkedHashMap<>();
         private final Map<String, SealedPdf> seals = new HashMap<>();
 
@@ -247,8 +270,17 @@ class DeregistrationRequestServiceTest {
         }
         public void replaceSubmittedDocuments(RegistryIdentifier requestId, List<NewDocument> documents) {
             submitted = documents;
+            submittedAt = Instant.now();
         }
-        public List<Document> listSubmittedDocuments(RegistryIdentifier requestId) { return List.of(); }
-        public Optional<byte[]> downloadDocument(RegistryIdentifier requestId, String documentId) { return Optional.empty(); }
+        public List<Document> listSubmittedDocuments(RegistryIdentifier requestId) {
+            return java.util.stream.IntStream.range(0, submitted.size()).mapToObj(i -> {
+                NewDocument d = submitted.get(i);
+                return new Document(String.valueOf(i), d.kind(), d.signerIdentifier(), d.label(), d.sha256(),
+                        d.signatureValid(), d.failureReason(), submittedAt);
+            }).toList();
+        }
+        public Optional<byte[]> downloadDocument(RegistryIdentifier requestId, String documentId) {
+            return Optional.of(submitted.get(Integer.parseInt(documentId)).content());
+        }
     }
 }

@@ -61,6 +61,18 @@ class NotificationControllerTest {
                 .containsOnlyNulls();
     }
 
+    @Test
+    void my_inbox_joins_all_accessible_records_and_untargeted_messages() {
+        signIn(Actor.Role.INTEREST_REPRESENTATIVE);
+        when(accessPort.accessibleRecordIds(any(), any())).thenReturn(List.of(record));
+        when(findNotifications.findInboxByRegistryRecordIds(List.of(record)))
+                .thenReturn(List.of(notification(NotificationChannel.INTERNAL_INBOX, null)));
+        when(findNotifications.findWithoutTarget())
+                .thenReturn(List.of(notification(NotificationChannel.INTERNAL_INBOX, "x@example.bg")));
+
+        assertThat(controller.myInbox()).hasSize(2).allSatisfy(n -> assertThat(n.recipientAddress()).isNull());
+    }
+
     private void signIn(Actor.Role role) {
         TrbgUserDetails user = mock(TrbgUserDetails.class);
         when(user.accountId()).thenReturn(UUID.randomUUID());

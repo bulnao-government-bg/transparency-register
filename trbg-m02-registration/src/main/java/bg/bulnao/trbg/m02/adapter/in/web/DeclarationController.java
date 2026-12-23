@@ -45,7 +45,8 @@ import java.util.Optional;
  * </ul>
  * Подаването носи по една подписана с КЕП декларация за всеки подписващ
  * ({@code declarations[].signerIdentifier}) и по избор допълнителни PDF документи; за
- * AUTHORIZED_PERSON е задължително и пълномощно ({@code authorizationDocumentBase64}).
+ * AUTHORIZED_PERSON е задължително и пълномощно ({@code authorizationDocumentBase64}). При указани
+ * нередовности и непроменени данни са достатъчни само исканите документи (виж {@code DeclarationService}).
  * Името/идентификаторът на деклариращия в записа се извеждат от партидата (ЮЛ — фирма/ЕИК,
  * ФЛ — самото лице).
  */
@@ -125,14 +126,13 @@ class DeclarationController {
 
         DeclarantCapacity capacity = detectCapacity(record, CurrentActor.currentPersonIdentifier());
 
-        if (request.declarations() == null || request.declarations().isEmpty()) {
-            throw new DomainException("Прикачете поне една подписана декларация.");
-        }
-        if (request.declarations().contains(null)
+        // Без декларации може само при указани нередовности и непроменени данни — решава DeclarationService.
+        List<SignedDeclarationDto> signed = Objects.requireNonNullElse(request.declarations(), List.of());
+        if (signed.stream().anyMatch(Objects::isNull)
                 || (request.attachments() != null && request.attachments().contains(null))) {
             throw new DomainException("Невалидна заявка");
         }
-        List<SubmitDeclaration.SignedDeclaration> declarations = request.declarations().stream()
+        List<SubmitDeclaration.SignedDeclaration> declarations = signed.stream()
                 .map(d -> new SubmitDeclaration.SignedDeclaration(d.signerIdentifier(), decode(d.documentBase64())))
                 .toList();
         List<SubmitDeclaration.Attachment> attachments = request.attachments() == null ? List.of()
@@ -141,15 +141,9 @@ class DeclarationController {
                                 Optional.ofNullable(a.description()).filter(x -> !x.isBlank()), decode(a.documentBase64())))
                         .toList();
 
-        Optional<byte[]> authorizationDocument = Optional.empty();
-        if (capacity == DeclarantCapacity.AUTHORIZED_PERSON) {
-            if (request.authorizationDocumentBase64() == null) {
-                throw new DomainException(
-                        "Деклариращият не е самото лице/законен представител — прикачете подписаните "
-                                + "декларации и пълномощно.");
-            }
-            authorizationDocument = Optional.of(decode(request.authorizationDocumentBase64()));
-        }
+        Optional<byte[]> authorizationDocument = capacity == DeclarantCapacity.AUTHORIZED_PERSON
+                ? Optional.ofNullable(request.authorizationDocumentBase64()).map(DeclarationController::decode)
+                : Optional.empty();
 
         // Името/идентификаторът в записа идват от партидата, не от клиента.
         String declarantFullName;

@@ -500,17 +500,25 @@ final class DeclarationPdfRenderer {
             StringBuilder current = new StringBuilder();
             for (String word : printable(text.replaceAll("\\s+", " ")).split(" ")) {
                 // Дума без интервали, по-широка от колоната (URL, дълъг идентификатор) — режем я по символи.
-                while (font.getStringWidth(word) / 1000 * fontSize > maxWidth && word.length() > 1) {
-                    int fit = word.length();
-                    while (fit > 1 && font.getStringWidth(word.substring(0, fit)) / 1000 * fontSize > maxWidth) {
-                        fit--;
-                    }
+                // Ширините се събират знак по знак: премерване на остатъка за всеки знак е кубично време.
+                if (font.getStringWidth(word) / 1000 * fontSize > maxWidth) {
                     if (!current.isEmpty()) {
                         lines.add(current.toString());
                         current = new StringBuilder();
                     }
-                    lines.add(word.substring(0, fit));
-                    word = word.substring(fit);
+                    int start = 0;
+                    float width = 0;
+                    for (int i = 0, next; i < word.length(); i = next) {
+                        next = word.offsetByCodePoints(i, 1);
+                        float w = font.getStringWidth(word.substring(i, next)) / 1000 * fontSize;
+                        if (i > start && width + w > maxWidth) {
+                            lines.add(word.substring(start, i));
+                            start = i;
+                            width = 0;
+                        }
+                        width += w;
+                    }
+                    word = word.substring(start);
                 }
                 String candidate = current.isEmpty() ? word : current + " " + word;
                 if (font.getStringWidth(candidate) / 1000 * fontSize > maxWidth && !current.isEmpty()) {

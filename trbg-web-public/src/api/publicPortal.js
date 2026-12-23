@@ -5,6 +5,8 @@ export const publicPortal = {
     api.get(`/api/v1/public/registry-entries?registrationNumber=${encodeURIComponent(number)}`),
   byRegistrationCode: (code) =>
     api.get(`/api/v1/public/registry-entries?registrationCode=${encodeURIComponent(code)}`),
+  searchByName: (query) =>
+    api.get(`/api/v1/public/registry-entries?name=${encodeURIComponent(query)}`),
   /** Разширено търсене — комбинирани критерии (И). POST, за да не попада ЕГН/ЛНЧ в адреса. */
   search: (params) => {
     const body = {};

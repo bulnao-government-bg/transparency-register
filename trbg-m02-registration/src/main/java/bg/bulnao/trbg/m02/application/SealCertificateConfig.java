@@ -6,7 +6,12 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.PDPage;
+
+import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.IOException;
 import java.security.cert.X509Certificate;
 
 @Configuration
@@ -30,6 +35,20 @@ class SealCertificateConfig {
             log.error("Електронният печат е САМОПОДПИСАН — декларациите и удостоверенията ще се показват като "
                     + "недоверени. За продукция задайте TRBG_SEAL_KEYSTORE_PATH и TRBG_SEAL_KEYSTORE_PASSWORD.");
         }
+        requireUsable(provider);
         return provider;
+    }
+
+    /** Пробен подпис при старта: печат с неподходящ ключ (напр. EC) иначе проваля чак първата декларация. */
+    private static void requireUsable(SealCertificateProvider provider) {
+        try (PDDocument probe = new PDDocument()) {
+            probe.addPage(new PDPage());
+            ByteArrayOutputStream pdf = new ByteArrayOutputStream();
+            probe.save(pdf);
+            new DeclarationPdfSigner(provider).seal(pdf.toByteArray());
+        } catch (IOException | RuntimeException e) {
+            throw new IllegalStateException("С електронния печат не може да се подписва — нужен е RSA ключ "
+                    + "(ключът е " + provider.privateKey().getAlgorithm() + ").", e);
+        }
     }
 }

@@ -51,6 +51,29 @@ class RegistryRecordTest {
     }
 
     @Test
+    void requested_corrections_can_be_made_in_the_data() {
+        RegistryRecord record = submitSample(ACTOR).record();
+        record.markUnderReview(ACTOR);
+        record.requestCorrections("Поправете е-пощата", ACTOR);
+        var fixed = new NaturalPersonParticulars(((NaturalPersonParticulars) sampleParticulars()).person(),
+                "new@example.bg", "+359888000000", Optional.empty());
+
+        record.changeParticulars(fixed, Optional.empty(), POLICY_AREAS, AREA_OF_INTEREST, ACTOR);
+
+        assertThat(record.particulars().email()).isEqualTo("new@example.bg");
+        assertThat(record.status()).isEqualTo(RegistrationStatus.CORRECTIONS_REQUESTED);
+    }
+
+    @Test
+    void official_deregistration_requires_a_reason() {
+        RegistryRecord record = submitSample(ACTOR).record();
+        record.register(RegistrationNumber.generate(2026, EBK_CODE, 1, 1), ACTOR);
+
+        assertThatThrownBy(() -> record.deregisterOfficially(" ", ACTOR)).isInstanceOf(DomainException.class);
+        assertThat(record.status()).isEqualTo(RegistrationStatus.REGISTERED);
+    }
+
+    @Test
     void cannot_change_particulars_before_registration() {
         RegistryRecord record = submitSample(ACTOR).record();
 

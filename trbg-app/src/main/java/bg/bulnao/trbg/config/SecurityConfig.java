@@ -177,6 +177,7 @@ public class SecurityConfig {
                         // потребител, не само вътрешните роли; изпращане/шаблони/служебната
                         // опашка по роля си остават вътрешни (общото правило по-долу).
                         .requestMatchers(HttpMethod.GET, "/api/v1/notifications/by-registry-record/*").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/notifications/inbox").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/v1/notifications/unread-count").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/v1/notifications/without-target").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/v1/notifications/*/read").authenticated()
@@ -235,7 +236,9 @@ public class SecurityConfig {
                         // като статични ресурси в тази jar — виж SpaController и
                         // scripts/build-frontend.sh. Самата HTML/JS обвивка е публична за всеки
                         // браузър (SPA стандарт); реалната защита е горе, на ниво /api/**. ---
-                        .requestMatchers(HttpMethod.GET, "/**").permitAll())
+                        .requestMatchers(HttpMethod.GET, "/**").permitAll()
+                        // F5 и наблюдението проверяват портала и с HEAD / — без това правило получават 401.
+                        .requestMatchers(HttpMethod.HEAD, "/**").permitAll())
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
         if (eauthSamlEnabled) {
             http.saml2Login(saml2 -> saml2

@@ -8,6 +8,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -42,6 +43,14 @@ class SecurityConfigLookupsAndHeadTest {
                 .andExpect(status().isForbidden());
         mvc.perform(head(base + "deregistration-request/preview").with(user("u").roles("CALENDAR_USER")))
                 .andExpect(status().isForbidden());
+    }
+
+    /** F5 проверява портала с HEAD /; API-то остава затворено и за HEAD. */
+    @Test
+    void head_on_the_portal_is_public_but_not_on_the_api() throws Exception {
+        assertThat(mvc.perform(head("/")).andReturn().getResponse().getStatus()).isNotIn(401, 403);
+        mvc.perform(head("/api/v1/meetings")).andExpect(status().isUnauthorized());
+        mvc.perform(head("/api/v1/something-new")).andExpect(status().isUnauthorized());
     }
 
     @Test

@@ -28,6 +28,8 @@ real_ip_header X-Forwarded-For;
 limit_req_zone $binary_remote_addr zone=public:10m rate=20r/s;
 limit_req_zone $binary_remote_addr zone=partner:10m rate=10r/s;
 limit_req_zone $binary_remote_addr zone=backoffice:10m rate=20r/s;
+# По подразбиране nginx връща 503; партньорското API и екраните очакват 429 (docs/partner-api.md).
+limit_req_status 429;
 
 # Буфери за отговорите от trbg-app (важат за всички proxy_pass по-долу). По подразбиране (8×4k) JS бъндълът
 # (~550 KB) и изображенията (~300 KB) не се побират в паметта → nginx ги пише във временен файл на диска

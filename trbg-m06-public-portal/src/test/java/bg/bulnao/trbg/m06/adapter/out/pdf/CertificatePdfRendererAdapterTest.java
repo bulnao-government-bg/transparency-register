@@ -65,6 +65,41 @@ class CertificatePdfRendererAdapterTest {
         assertThat(image.getHeight()).isCloseTo(57, org.assertj.core.data.Offset.offset(2));
     }
 
+    /** Много области или дълго име избутваха номера, датата и статуса извън страницата. */
+    @Test
+    void the_registration_number_stays_on_the_first_page_whatever_the_lengths() throws IOException {
+        String ministry = "Министерство на регионалното развитие и благоустройството";
+        String longName = "Сдружение за развитие на гражданското общество и ".repeat(6).substring(0, 255);
+        for (String name : new String[]{"Иван Петров Иванов", longName}) {
+            for (int areas : new int[]{1, 2, 4, 8, 19, 300}) {
+                String joined = String.join(", ", java.util.Collections.nCopies(areas, ministry));
+                byte[] pdf = adapter.render(new CertificateContent(name, "2605000010000012", "15.03.2026 г.",
+                        "26.08.2026 г.", joined, joined, "https://example.bg/registry/2605000010000012"));
+                if (System.getProperty("cert.out") != null) {
+                    java.nio.file.Files.write(java.nio.file.Path.of(System.getProperty("cert.out"),
+                            name.length() + "-" + areas + ".pdf"), pdf);
+                }
+                try (PDDocument document = Loader.loadPDF(pdf)) {
+                    PDFTextStripper first = new PDFTextStripper();
+                    first.setEndPage(1);
+                    assertThat(first.getText(document).replaceAll("\\s+", " ")).as("%d знака, %d области", name.length(), areas)
+                            .contains("2605000010000012", "15.03.2026 г.", "Вписване");
+                    float[] right = {0};
+                    String all = new PDFTextStripper() {
+                        @Override
+                        protected void writeString(String s, java.util.List<org.apache.pdfbox.text.TextPosition> positions)
+                                throws IOException {
+                            positions.forEach(p -> right[0] = Math.max(right[0], p.getXDirAdj() + p.getWidthDirAdj()));
+                            super.writeString(s, positions);
+                        }
+                    }.getText(document).replaceAll("\\s+", " ");
+                    assertThat(right[0]).as("нищо извън дясното поле").isLessThan(805f);
+                    assertThat(all.split("благоустройството", -1)).hasSize(2 * areas + 1);
+                }
+            }
+        }
+    }
+
     @Test
     void escapes_html_special_characters_in_names() throws IOException {
         CertificateContent content = new CertificateContent(

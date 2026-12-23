@@ -70,7 +70,7 @@ class PartnerMeetingController {
             amendMeeting.amend(meeting.id(), request.meetingDate(), request.officialAttendees(),
                     MeetingRequestMapper.toAttendees(request.attendees()), request.topic(),
                     amendedDraftActReference(request, meeting), Optional.ofNullable(request.desiredImpact()),
-                    Optional.ofNullable(request.previousMeetingNumber()).map(MeetingNumber::of),
+                    amendedPreviousMeetingNumber(request, meeting),
                     partner.actor(request.operatorReference()));
             return new MeetingNumberResponse(meeting.meetingNumber().value());
         });
@@ -106,6 +106,12 @@ class PartnerMeetingController {
         boolean omitted = Stream.of(r.nationalAssemblySignature(), r.pokConsultationNumber(), r.actType(),
                 r.actLink(), r.actDescription()).allMatch(Objects::isNull);
         return omitted ? meeting.draftActReference() : draftActReference(r);
+    }
+
+    /** Пропуснато поле пази записаната връзка; празен низ я изчиства — както при данните за акта. */
+    static Optional<MeetingNumber> amendedPreviousMeetingNumber(PartnerMeetingRequest r, Meeting meeting) {
+        return r.previousMeetingNumber() == null ? meeting.previousMeetingNumber()
+                : Optional.of(r.previousMeetingNumber()).filter(n -> !n.isBlank()).map(MeetingNumber::of);
     }
 
     private MeetingView toView(Meeting m) {

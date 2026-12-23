@@ -25,6 +25,22 @@ class PartnerMeetingAmendTest {
         assertThat(amended("", null)).isEqualTo(new DraftActReference(Optional.empty(), Optional.empty()));
     }
 
+    @Test
+    void an_omitted_previous_meeting_is_kept_and_an_empty_one_clears_it() {
+        MeetingNumber recorded = MeetingNumber.format(2026, 7);
+        assertThat(previous(recorded, null)).contains(recorded);
+        assertThat(previous(recorded, "")).isEmpty();
+        assertThat(previous(recorded, MeetingNumber.format(2026, 8).value())).contains(MeetingNumber.format(2026, 8));
+    }
+
+    private static Optional<MeetingNumber> previous(MeetingNumber recorded, String sent) {
+        Meeting meeting = Meeting.restore(RegistryIdentifier.generate(), "A", MeetingNumber.format(2026, 9),
+                Optional.of(recorded), LocalDate.of(2026, 8, 1), List.of(), List.of(), "Тема", RECORDED, Optional.empty());
+        return PartnerMeetingController.amendedPreviousMeetingNumber(new PartnerMeetingController.PartnerMeetingRequest(
+                LocalDate.of(2026, 8, 1), List.of(), List.of(), "Тема", null, null, null, null, null,
+                "подкрепа", sent, null), meeting);
+    }
+
     private static DraftActReference amended(String signature, String consultation) {
         Meeting meeting = Meeting.restore(RegistryIdentifier.generate(), "A", MeetingNumber.format(2026, 1),
                 Optional.empty(), LocalDate.of(2026, 8, 1), List.of(), List.of(), "Тема", RECORDED, Optional.empty());

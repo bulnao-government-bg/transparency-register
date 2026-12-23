@@ -64,15 +64,17 @@ export function AuthProvider({ children }) {
   const [session, setSession] = useState(() => (getToken() ? loadSession() : null));
   // "mock" (dev ЕГН/ЛНЧ панел) или "saml" (реален бутон "Влез с еАвтентикация") — виж
   // AuthController#eauthConfig. null, докато не дойде отговорът — страниците не показват никакъв вход
-  // междувременно (иначе в saml режим за миг би се виждал мок панелът). При грешка → "mock" (dev без бекенд).
+  // междувременно (иначе в saml режим за миг би се виждал мок панелът). При грешка → "error": съобщение и нов опит, никога пробният панел.
   const [eauthMode, setEauthMode] = useState(null);
 
-  useEffect(() => {
+  const loadEauthMode = useCallback(() => {
+    setEauthMode(null);
     api
       .get("/api/v1/auth/eauth/config")
       .then((cfg) => setEauthMode(cfg.mode))
-      .catch(() => setEauthMode("mock"));
+      .catch(() => setEauthMode("error"));
   }, []);
+  useEffect(loadEauthMode, [loadEauthMode]);
 
   function rejectInternalRole(response) {
     if (INTERNAL_ONLY_ROLES.has(response.role)) {
@@ -242,6 +244,7 @@ export function AuthProvider({ children }) {
       session,
       isAuthenticated: !!session,
       eauthMode,
+      loadEauthMode,
       login,
       completeSamlLogin,
       hasSamlSignupTicket,
@@ -254,7 +257,7 @@ export function AuthProvider({ children }) {
       logout,
     }),
     [
-      session, eauthMode, login, completeSamlLogin, hasSamlSignupTicket, samlSignupIdentity,
+      session, eauthMode, loadEauthMode, login, completeSamlLogin, hasSamlSignupTicket, samlSignupIdentity,
       samlSignUpInterestRepresentative, samlSignUpInstitutionAdmin, identify, signUpInterestRepresentative,
       signUpInstitutionAdmin, logout,
     ]

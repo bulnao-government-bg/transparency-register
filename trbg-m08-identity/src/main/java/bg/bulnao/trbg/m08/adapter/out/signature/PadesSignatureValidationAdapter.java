@@ -44,6 +44,8 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.zip.DataFormatException;
+import java.util.zip.Inflater;
 
 /**
  * Реална крипто проверка на PAdES подпис, включително верига до доверен български доставчик на КЕП
@@ -116,7 +118,7 @@ class PadesSignatureValidationAdapter implements QualifiedSignatureValidationPor
 
     @Override
     public byte[] signedRevision(byte[] document) {
-        try (PDDocument pdDocument = Loader.loadPDF(document)) {
+        try (PDDocument pdDocument = load(document)) {
             long signedEnd = 0;
             long timestampEnd = 0;
             for (PDSignature signature : pdDocument.getSignatureDictionaries()) {
@@ -143,7 +145,7 @@ class PadesSignatureValidationAdapter implements QualifiedSignatureValidationPor
     public SignatureValidationResult validate(byte[] document, SignatureFormat format,
                                                String expectedContentHash, String expectedDeclarantNationalId) {
         Instant now = Instant.now();
-        try (PDDocument pdDocument = Loader.loadPDF(document)) {
+        try (PDDocument pdDocument = load(document)) {
             List<PDSignature> signatures = pdDocument.getSignatureDictionaries();
             if (signatures.isEmpty()) {
                 return SignatureValidationResult.invalid("unknown", now, "Липсва вграден подпис в документа.");
@@ -283,6 +285,66 @@ class PadesSignatureValidationAdapter implements QualifiedSignatureValidationPor
         } catch (IOException | CMSException | GeneralSecurityException | OperatorCreationException | RuntimeException e) {
             log.warn("Неуспешно четене на подписания документ", e);
             return SignatureValidationResult.invalid("unknown", now, "Неуспешно четене на подписания документ.");
+        }
+    }
+
+    /** Документите ни са под 1 MB и разгънати — 50 MB е далеч над всяка истинска подписана декларация. */
+    private static final long MAX_INFLATED_BYTES = 50L * 1024 * 1024;
+    /** Филтри и шифроване, които биха скрили размера от {@link #requireReasonableSize}; програмите за КЕП не ги ползват. */
+    private static final Pattern OPAQUE_STREAM = Pattern.compile(
+            "/(?:LZWDecode|LZW|ASCIIHexDecode|AHx|ASCII85Decode|A85|RunLengthDecode|RL|Encrypt)(?=[\\s/\\[\\]<>(])");
+    private static final Pattern NAME_ESCAPE = Pattern.compile("#([0-9A-Fa-f]{2})");
+
+    /** Един по един: PDFBox разгъва служебните потоци изцяло в паметта още при отварянето. */
+    private static synchronized PDDocument load(byte[] document) throws IOException {
+        requireReasonableSize(document);
+        return Loader.loadPDF(document);
+    }
+
+    /** Файл от 1,5 MB може да се разгъне до гигабайти — размерът се мери предварително, без да се пази резултатът.
+     * Всеки „stream" се чете както в PDFBox (FlateFilterDecoderStream): без двубайтовата zlib заглавка.
+     * ponytail: филтър, посочен чрез друг обект, не се разпознава — тогава остава ExitOnOutOfMemoryError. */
+    private static void requireReasonableSize(byte[] document) throws IOException {
+        String text = new String(document, StandardCharsets.ISO_8859_1);
+        String names = NAME_ESCAPE.matcher(text).replaceAll(
+                m -> Matcher.quoteReplacement(String.valueOf((char) Integer.parseInt(m.group(1), 16))));
+        if (OPAQUE_STREAM.matcher(names).find()) {
+            throw new IOException("PDF с шифроване или необичайно кодиране не се приема.");
+        }
+        long total = 0;
+        byte[] buffer = new byte[64 * 1024];
+        Inflater inflater = new Inflater(true);
+        try {
+            for (int at = text.indexOf("stream"); at >= 0; at = text.indexOf("stream", at + 6)) {
+                int start = at + 6;
+                while (start < document.length && document[start] == ' ') {
+                    start++;
+                }
+                if (start < document.length && document[start] == '\r') {
+                    start++;
+                }
+                if (start < document.length && document[start] == '\n') {
+                    start++;
+                }
+                start += 2;
+                if (start >= document.length) {
+                    break;
+                }
+                inflater.reset();
+                inflater.setInput(document, start, document.length - start);
+                try {
+                    for (int n = inflater.inflate(buffer); n > 0; n = inflater.inflate(buffer)) {
+                        total += n;
+                        if (total > MAX_INFLATED_BYTES) {
+                            throw new IOException("Разгънатият PDF надвишава допустимия размер.");
+                        }
+                    }
+                } catch (DataFormatException e) {
+                    // не е Flate поток (или свършва с повредени данни) — следващият
+                }
+            }
+        } finally {
+            inflater.end();
         }
     }
 

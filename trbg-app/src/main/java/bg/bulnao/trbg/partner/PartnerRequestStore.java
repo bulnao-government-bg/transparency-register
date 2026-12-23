@@ -17,8 +17,5 @@ interface PartnerRequestStore {
     /** Допълва резервирания ред с реалния отговор. */
     void complete(PartnerRequestEntity entity, int responseStatus, String responseBody);
 
-    /** Освобождава резервацията (действието се провали) — ключът става за преизползване. */
-    void release(PartnerRequestEntity entity);
-
     int deleteOlderThan(Instant before);
 }

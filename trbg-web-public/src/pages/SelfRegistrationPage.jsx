@@ -10,7 +10,6 @@ import EntityIdentityFields, { EMPTY_ENTITY_IDENTITY } from "../components/Entit
 import DraftActRow from "../components/DraftActRow";
 import AccordionSection from "../components/AccordionSection";
 import StatusBadge from "../components/StatusBadge";
-import { applyBulgarianValidationMessages } from "../utils/bgValidation";
 import { ACT_TYPE_CONSULTATION, ACT_TYPE_PARLIAMENT_SIGNATURE } from "../utils/actIdentifierMask";
 import { PHONE_PATTERN, maskPhone } from "../utils/phoneMask";
 import { fileToBase64 } from "../utils/fileToBase64";
@@ -151,11 +150,7 @@ export default function SelfRegistrationPage() {
   const [openSection, setOpenSection] = useState("sec-type");
   const [dirty, setDirty] = useState(false);
 
-  const particularsFormRef = useRef(null);
-  const declarationFormRef = useRef(null);
   const isFirstRender = useRef(true);
-  useEffect(() => applyBulgarianValidationMessages(particularsFormRef.current), [step]);
-  useEffect(() => applyBulgarianValidationMessages(declarationFormRef.current), [step]);
 
   /** Прост "мръсен" флаг — веднъж докоснато поле, до успешно завършено подаване (к3). Не следи
    * дълбока форма-библиотека, само дали нещо във въведените данни се е променило спрямо
@@ -538,6 +533,9 @@ export default function SelfRegistrationPage() {
       ? Boolean(naturalForm.identifier) && naturalForm.identifier === session.username
       : Boolean(matchedRepresentative);
 
+  // Указани нередовности: при непроменени данни стигат само исканите документи (виж DeclarationService#submit).
+  const correcting = loadedStatus === "CORRECTIONS_REQUESTED";
+
   // При влизане в стъпката — кои представляващи трябва да подпишат (spec §2.7).
   useEffect(() => {
     if (step !== "declaration" || !registryRecordId) return;
@@ -598,11 +596,16 @@ export default function SelfRegistrationPage() {
   async function submitDeclarations(e) {
     e.preventDefault();
     const signed = Object.entries(declaration.signerFiles).filter(([, f]) => f);
-    if (signed.length === 0) {
+    if (correcting) {
+      if (signed.length === 0 && !declaration.authorizationFile && declaration.attachments.length === 0) {
+        setError("Приложете поне един документ.");
+        return;
+      }
+    } else if (signed.length === 0) {
       setError("Прикачете поне една подписана декларация.");
       return;
     }
-    if (!isSelfMatch && !declaration.authorizationFile) {
+    if (!correcting && !isSelfMatch && !declaration.authorizationFile) {
       setError("Прикачете пълномощното и декларацията.");
       return;
     }
@@ -618,7 +621,7 @@ export default function SelfRegistrationPage() {
         declarations: await Promise.all(
           signed.map(async ([signerIdentifier, f]) => ({ signerIdentifier, documentBase64: await fileToBase64(f) })),
         ),
-        authorizationDocumentBase64: isSelfMatch ? null : await fileToBase64(declaration.authorizationFile),
+        authorizationDocumentBase64: isSelfMatch || !declaration.authorizationFile ? null : await fileToBase64(declaration.authorizationFile),
         attachments: await Promise.all(
           declaration.attachments.map(async (a) => ({
             description: a.description.trim() || null,
@@ -639,6 +642,7 @@ export default function SelfRegistrationPage() {
   /** Общ блок на стъпка 2: декларация за всеки представляващ + допълнителни документи. */
   const declarationFields = (
     <>
+      {correcting && <h2>Нова декларация — само ако данните са променени</h2>}
       {signingReq?.hint && <p className="notice notice-info">{signingReq.hint}</p>}
       {previewError && <FormError>{previewError}</FormError>}
       <table className="results-table">
@@ -683,7 +687,7 @@ export default function SelfRegistrationPage() {
       </table>
 
       <fieldset>
-        <legend>Допълнителни документи (по желание)</legend>
+        <legend>Допълнителни документи{correcting ? "" : " (по желание)"}</legend>
         {declaration.attachments.map((a, i) => (
           <div key={a.id} className="row-actions">
             <input
@@ -803,7 +807,7 @@ export default function SelfRegistrationPage() {
   return (
     <section className={step === "particulars" ? "medium" : "narrow"}>
       {step === "particulars" && (
-        <form ref={particularsFormRef} className="stacked-form reg-accordion" onSubmit={submitParticulars}>
+        <form className="stacked-form reg-accordion" onSubmit={submitParticulars}>
           <p className="muted">
             Полетата, отбелязани със звездичка (<span className="required-mark" />), са задължителни.
           </p>
@@ -1123,22 +1127,27 @@ export default function SelfRegistrationPage() {
         </form>
       )}
 
-      {step === "declaration" && loadedStatus === "CORRECTIONS_REQUESTED" && (
+      {step === "declaration" && correcting && (
         <p className="notice notice-warn">
           Длъжностното лице е указало нередовности по партидата. Пълният текст на указанията е в{" "}
-          <Link to="/account/inbox">Съобщения</Link>. Отстранете ги, изтеглете декларацията, подпишете я
-          наново с квалифициран електронен подпис
-          {isSelfMatch ? "" : " и приложете пълномощно"}, и я подайте — партидата се връща на длъжностното
-          лице за нов преглед.
+          <Link to="/account/inbox">Съобщения</Link>. Партидата се връща при него за нов
+          преглед, след като подадете исканото:
+          <br />
+          <strong>Само липсващи документи</strong> — добавете ги по-долу и подайте. Подписаната по-рано
+          декларация{isSelfMatch ? "" : " и пълномощното"} и приложените документи остават в сила, нов подпис не е нужен.
+          <br />
+          <strong>Грешни данни</strong> — първо ги{" "}
+          <Link to={`/account/registrations/${registryRecordId}/particulars`}>поправете</Link>, после изтеглете новата
+          декларация, подпишете я с квалифициран електронен подпис и я приложете{isSelfMatch ? "" : " заедно с пълномощното"}.
         </p>
       )}
 
       {step === "declaration" && isSelfMatch && (
-        <form ref={declarationFormRef} className="stacked-form" onSubmit={submitDeclarations}>
+        <form className="stacked-form" onSubmit={submitDeclarations}>
           <p className="notice notice-info">
             Партида: {registryRecordId}. Влезли сте с ЕГН/ЛНЧ, което съвпада с{" "}
-            {entryType === "NATURAL_PERSON" ? "вписващото се лице" : "посочен представител на организацията"} —
-            изтеглете декларацията, подпишете я с квалифициран електронен подпис, след което я качете.
+            {entryType === "NATURAL_PERSON" ? "вписващото се лице" : "посочен представител на организацията"}
+            {correcting ? "." : " — изтеглете декларацията, подпишете я с квалифициран електронен подпис, след което я качете."}
           </p>
           <dl className="detail-list">
             <dt>Вид вписване</dt>
@@ -1175,12 +1184,12 @@ export default function SelfRegistrationPage() {
       )}
 
       {step === "declaration" && !isSelfMatch && (
-        <form ref={declarationFormRef} className="stacked-form" onSubmit={submitDeclarations}>
-          <p className="notice notice-warn">
+        <form className="stacked-form" onSubmit={submitDeclarations}>
+          {!correcting && <p className="notice notice-warn">
             На база подадената информация се установи, че вписването се подава от Ваше име за друго лице, затова
             вписването изисква упълномощено лице. Моля прикачете пълномощно и декларация, подписана с квалифициран
             електронен подпис в pdf (PAdES) формат.
-          </p>
+          </p>}
 
           <dl className="detail-list">
             <dt>Вид вписване</dt>
@@ -1209,7 +1218,7 @@ export default function SelfRegistrationPage() {
           </dl>
 
           <label>
-            Пълномощно (файл, PDF)
+            Пълномощно (файл, PDF){correcting ? " — ако се иска ново или данните са променени" : ""}
             <input
               type="file"
               accept="application/pdf"
@@ -1218,7 +1227,7 @@ export default function SelfRegistrationPage() {
                 if (!file) e.target.value = "";
                 setDeclaration((d) => ({ ...d, authorizationFile: file }));
               }}
-              required
+              required={!correcting}
             />
           </label>
           {declarationFields}

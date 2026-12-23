@@ -18,6 +18,9 @@ public interface FindNotifications {
 
     List<Notification> findByRegistryRecordId(RegistryIdentifier registryRecordId);
 
+    /** Вътрешната кутия (без е-писмата) по няколко партиди наведнъж. */
+    List<Notification> findInboxByRegistryRecordIds(List<RegistryIdentifier> registryRecordIds);
+
     /** Служебната опашка за известия по вътрешна роля (напр. "нова партида очаква преглед"). */
     List<Notification> findByRole(Actor.Role role);
 

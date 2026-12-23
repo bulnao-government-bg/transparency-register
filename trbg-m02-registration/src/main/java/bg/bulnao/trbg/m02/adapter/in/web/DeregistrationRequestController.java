@@ -63,7 +63,7 @@ class DeregistrationRequestController {
         RegistryRecord record = findRegistryRecord.findById(recordId)
                 .orElseThrow(() -> new DomainException("Няма партида с идентификатор " + recordId));
         DeclarantCapacity capacity = DeclarationController.detectCapacity(record, CurrentActor.currentPersonIdentifier());
-        if (request.declarations() == null || request.declarations().contains(null)
+        if (request.declarations() == null || request.declarations().stream().anyMatch(java.util.Objects::isNull)
                 || (request.attachments() != null && request.attachments().contains(null))) {
             throw new DomainException("Невалидна заявка");
         }

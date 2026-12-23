@@ -1,13 +1,19 @@
 package bg.bulnao.trbg.m02.adapter.out.persistence;
 
 import bg.bulnao.trbg.kernel.RegistryIdentifier;
+import bg.bulnao.trbg.m02.domain.DeclarantCapacity;
 import bg.bulnao.trbg.m02.domain.Declaration;
+import bg.bulnao.trbg.m02.domain.DeclarationAttachment;
+import bg.bulnao.trbg.m02.domain.DeclarationSignature;
 import bg.bulnao.trbg.m02.port.out.DeclarationRepository;
+import bg.bulnao.trbg.m08.domain.SignatureFormat;
+import bg.bulnao.trbg.m08.domain.SignatureValidationResult;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -63,6 +69,36 @@ class DeclarationRepositoryAdapter implements DeclarationRepository {
             attachmentRepository.save(new DeclarationAttachmentEntity(a.id().asUuid(), declarationId,
                     a.description().orElse(null), a.document()));
         }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Declaration> findLatestAccepted(RegistryIdentifier registryRecordId) {
+        return jpaRepository.findFirstByRegistryRecordIdAndSignatureValidTrueOrderBySubmittedAtDesc(
+                registryRecordId.asUuid()).map(this::toDomain);
+    }
+
+    private Declaration toDomain(DeclarationEntity d) {
+        var signingTime = Objects.requireNonNullElse(d.getSigningTime(), d.getSubmittedAt());
+        return new Declaration(RegistryIdentifier.of(d.getId().toString()),
+                RegistryIdentifier.of(d.getRegistryRecordId().toString()),
+                d.getDeclarantFullName(), d.getDeclarantNationalId(), DeclarantCapacity.valueOf(d.getCapacity()),
+                SignatureFormat.valueOf(d.getSignatureFormat()),
+                SignatureValidationResult.valid(Objects.requireNonNullElse(d.getSignerIdentity(), ""), signingTime),
+                d.getSubmittedAt(),
+                Optional.ofNullable(d.getAuthorizationDocument()).filter(DeclarationRepositoryAdapter::hasBytes),
+                Optional.ofNullable(d.getDocument()).filter(DeclarationRepositoryAdapter::hasBytes),
+                // Прието подаване = всички подписи са валидни (Declaration#isAccepted).
+                signatureRepository.findByDeclarationId(d.getId()).stream()
+                        .map(s -> new DeclarationSignature(RegistryIdentifier.of(s.getId().toString()),
+                                s.getSignerIdentifier(), s.getSignerFullName(), SignatureValidationResult.valid(
+                                        Objects.requireNonNullElse(s.getSignerIdentity(), ""), signingTime),
+                                s.getDocument()))
+                        .toList(),
+                attachmentRepository.findByDeclarationId(d.getId()).stream()
+                        .map(a -> new DeclarationAttachment(RegistryIdentifier.of(a.getId().toString()),
+                                Optional.ofNullable(a.getDescription()), a.getDocument()))
+                        .toList());
     }
 
     @Override

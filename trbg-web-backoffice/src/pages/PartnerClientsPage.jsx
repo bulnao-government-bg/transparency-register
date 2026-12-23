@@ -26,7 +26,7 @@ export default function PartnerClientsPage() {
   useEffect(refresh, []);
 
   async function deactivate(clientId) {
-    if (!window.confirm(`Спиране на достъпа на партньорския API клиент ${clientId}?`)) return;
+    if (!window.confirm(`Спиране на достъпа на партньорския API клиент ${clientId}? Тайната му се обезсилва — за нов достъп институцията трябва да я ротира.`)) return;
     setBusy(true);
     setError(null);
     try {

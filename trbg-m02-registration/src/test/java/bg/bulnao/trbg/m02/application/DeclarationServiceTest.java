@@ -78,7 +78,7 @@ class DeclarationServiceTest {
                     .thenReturn(SignatureValidationResult.valid(IVAN, Instant.now()));
             when(complete.register(any(), any())).thenReturn(RegistrationNumber.generate(2026, "0500", 1, 1));
             when(seals.find(any(), any())).thenAnswer(i ->
-                    Optional.of(new Seal("hash-" + i.getArgument(1), new byte[]{9})));
+                    Optional.of(new Seal("hash-" + i.getArgument(1), new byte[]{9}, Instant.now())));
             when(lookup.checkPersonAlive(any(), any(), any(), any())).thenReturn(SubjectStatus.OK);
             when(lookup.checkEntityAlive(any(), any(), any()))
                     .thenReturn(new LookupRegistrySubject.EntityStatus(SubjectStatus.OK, false, List.of()));
@@ -207,7 +207,8 @@ class DeclarationServiceTest {
         Fx fx = new Fx(naturalPersonRecord(RegistrationStatus.CORRECTIONS_REQUESTED));
         assertThat(fx.self(IVAN).status()).isEqualTo(Status.UNDER_REVIEW);
         verify(fx.review).markUnderReview(fx.record.id(), ACTOR);
-        verify(fx.notification).sendRaw(any(), any(), any(), eq("Коригирана декларация за преглед"), any(), eq(ACTOR));
+        verify(fx.notification).sendRaw(eq(Optional.of(new bg.bulnao.trbg.m10.domain.NotificationTarget.ForRole(
+                Actor.Role.AUDIT_OFFICE_OFFICIAL))), any(), any(), eq("Коригирана декларация за преглед"), any(), eq(ACTOR));
         verifyNoInteractions(fx.complete);
     }
 
@@ -221,6 +222,75 @@ class DeclarationServiceTest {
 
         assertThatThrownBy(() -> fx.self(IVAN)).isInstanceOf(DomainException.class).hasMessageContaining("изтече");
         verifyNoInteractions(fx.validation, fx.review, fx.complete);
+    }
+
+    private static Declaration accepted(Fx fx, Instant at, String... signers) {
+        var ok = SignatureValidationResult.valid("x", at);
+        return new Declaration(RegistryIdentifier.generate(), fx.record.id(), "Име", "ЕГН", DeclarantCapacity.AUTHORIZED_PERSON,
+                SignatureFormat.PADES, ok, at, Optional.of(new byte[]{5}), Optional.empty(),
+                Arrays.stream(signers).map(s -> new bg.bulnao.trbg.m02.domain.DeclarationSignature(
+                        RegistryIdentifier.generate(), s, "Подписал", ok, new byte[]{6})).toList(),
+                List.of(new bg.bulnao.trbg.m02.domain.DeclarationAttachment(RegistryIdentifier.generate(),
+                        Optional.of("Старо"), new byte[]{7})));
+    }
+
+    private static Fx correcting(Instant submittedAt) {
+        Fx fx = new Fx(naturalPersonRecord(RegistrationStatus.CORRECTIONS_REQUESTED));
+        var previous = accepted(fx, submittedAt, IVAN);
+        when(fx.declarations.findLatestAccepted(fx.record.id())).thenReturn(Optional.of(previous));
+        return fx;
+    }
+
+    @Test
+    void corrections_with_unchanged_data_need_only_the_requested_documents() {
+        Fx fx = correcting(Instant.now().minusSeconds(3600));
+
+        var o = fx.submit(DeclarantCapacity.AUTHORIZED_PERSON, Optional.empty(), List.of(pdf()));
+
+        assertThat(o.status()).isEqualTo(Status.UNDER_REVIEW);
+        assertThat(o.reviewReason().orElseThrow()).contains("допълнителни документи");
+        verifyNoInteractions(fx.validation);
+        verify(fx.review).markUnderReview(fx.record.id(), ACTOR);
+        verify(fx.notification).sendRaw(any(), any(), any(), eq("Допълнителни документи за преглед"),
+                argThat(body -> body.contains("„Протокол“") && !body.contains("„Старо“")), eq(ACTOR));
+        ArgumentCaptor<Declaration> saved = ArgumentCaptor.forClass(Declaration.class);
+        verify(fx.declarations).save(saved.capture());
+        assertThat(saved.getValue().isAccepted()).isTrue();
+        assertThat(saved.getValue().signatures()).singleElement()
+                .satisfies(s -> assertThat(s.document()).isEqualTo(new byte[]{6}));
+        assertThat(saved.getValue().authorizationDocument()).contains(new byte[]{5});
+        assertThat(saved.getValue().attachments()).extracting(a -> a.description().orElse(""))
+                .containsExactly("Протокол", "Старо");
+    }
+
+    @Test
+    void corrections_after_a_data_change_need_a_newly_signed_declaration() {
+        Fx fx = correcting(Instant.now().minusSeconds(3600));
+        Instant changed = Instant.now().minusSeconds(60);
+        when(fx.readJournal.readChain(fx.record.id())).thenReturn(List.of(bg.bulnao.trbg.m12.domain.JournalRecord.restore(
+                UUID.randomUUID(), fx.record.id(), "ParticularsChanged", "{}", ACTOR, changed,
+                bg.bulnao.trbg.kernel.QualifiedTimestamp.mock(changed), null, "hash")));
+
+        assertThatThrownBy(() -> fx.submit(DeclarantCapacity.SELF, Optional.empty(), List.of(pdf())))
+                .isInstanceOf(DomainException.class).hasMessageContaining("не важи за текущите данни");
+        verify(fx.declarations, never()).save(any());
+
+        assertThat(fx.submit(DeclarantCapacity.SELF, Optional.empty(), List.of(), IVAN).status())
+                .isEqualTo(Status.UNDER_REVIEW);
+    }
+
+    @Test
+    void corrections_without_any_file_are_refused() {
+        Fx fx = correcting(Instant.now().minusSeconds(3600));
+        assertThatThrownBy(() -> fx.self()).isInstanceOf(DomainException.class).hasMessageContaining("поне един документ");
+        verify(fx.declarations, never()).save(any());
+    }
+
+    @Test
+    void the_first_submission_cannot_be_only_documents() {
+        Fx fx = new Fx(naturalPersonRecord(RegistrationStatus.DRAFT));
+        assertThatThrownBy(() -> fx.submit(DeclarantCapacity.SELF, Optional.empty(), List.of(pdf())))
+                .isInstanceOf(DomainException.class).hasMessageContaining("подписана декларация");
     }
 
     @Test

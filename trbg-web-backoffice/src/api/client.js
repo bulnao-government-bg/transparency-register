@@ -28,7 +28,12 @@ export function setToken(token) {
 
 class ApiError extends Error {
   constructor(status, body) {
-    super(body?.message || `Заявката бе отхвърлена (${status}).`);
+    super(
+      body?.message ||
+        (status === 429
+          ? "Твърде много заявки за кратко време. Изчакайте малко и опитайте отново."
+          : `Заявката бе отхвърлена (${status}).`),
+    );
     this.status = status;
     this.body = body;
   }
@@ -69,11 +74,17 @@ async function request(path, options = {}) {
     }
   }
 
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    method,
-    headers,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-  });
+  let response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      method,
+      headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    // Без връзка браузърът дава съобщение на английски („Failed to fetch“).
+    throw new ApiError(0, { message: "Няма връзка със системата. Проверете интернет връзката и опитайте отново." });
+  }
 
   if (!response.ok) {
     let payload = null;

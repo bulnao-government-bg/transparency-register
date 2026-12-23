@@ -45,7 +45,9 @@ export default function PublicSearchPage() {
       setResults(null);
       return;
     }
-    setParams({ q });
+    // Същата заявка не сменя адреса и ефектът не тръгва — напр. нов опит след грешка.
+    if (q === urlQuery) runSearch(q);
+    else setParams({ q });
   }
 
   async function runSearch(q) {

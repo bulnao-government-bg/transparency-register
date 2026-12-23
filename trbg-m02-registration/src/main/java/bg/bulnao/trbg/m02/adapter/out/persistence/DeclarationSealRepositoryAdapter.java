@@ -19,7 +19,7 @@ class DeclarationSealRepositoryAdapter implements DeclarationSealRepository {
     @Override
     public Optional<Seal> find(RegistryIdentifier registryRecordId, String signerIdentifier) {
         return jpaRepository.findById(new DeclarationSealEntity.Key(registryRecordId.asUuid(), signerIdentifier))
-                .map(e -> new Seal(e.getHash(), e.getDocument()));
+                .map(e -> new Seal(e.getHash(), e.getDocument(), e.getSealedAt()));
     }
 
     @Override

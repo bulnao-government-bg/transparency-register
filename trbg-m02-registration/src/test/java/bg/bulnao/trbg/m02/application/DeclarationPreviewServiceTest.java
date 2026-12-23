@@ -142,13 +142,47 @@ class DeclarationPreviewServiceTest {
         when(findRegistryRecord.findById(record.id())).thenReturn(Optional.of(record));
         byte[] stored = "%PDF-already-sealed".getBytes(StandardCharsets.US_ASCII);
         when(seals.find(record.id(), "1234567890"))
-                .thenReturn(Optional.of(new DeclarationSealRepository.Seal("h", stored)));
+                .thenReturn(Optional.of(new DeclarationSealRepository.Seal("h", stored, java.time.Instant.now())));
 
         byte[] pdf = service(tempDir).generate(record.id(), accountId, "x", "1234567890");
 
         assertThat(pdf).isEqualTo(stored);
         verify(seals, never()).save(any(), anyString(), anyString(), any(byte[].class));
         verifyNoInteractions(journal);
+    }
+
+    @Test
+    void a_seal_older_than_the_last_change_is_replaced(@TempDir Path tempDir) {
+        UUID accountId = UUID.randomUUID();
+        RegistryRecord record = naturalPersonRecord(accountId, null);
+        when(findRegistryRecord.findById(record.id())).thenReturn(Optional.of(record));
+        byte[] stored = "%PDF-already-sealed".getBytes(StandardCharsets.US_ASCII);
+        when(seals.find(record.id(), "1234567890")).thenReturn(Optional.of(new DeclarationSealRepository.Seal(
+                "h", stored, record.lastModifiedAt().minusSeconds(1))));
+
+        assertThat(service(tempDir).generate(record.id(), accountId, "x", "1234567890")).isNotEqualTo(stored);
+        verify(seals).save(eq(record.id()), eq("1234567890"), anyString(), any(byte[].class));
+    }
+
+    /** Кубичното премерване отнемаше 7–26 секунди за такова описание. */
+    @Test
+    void a_long_word_without_spaces_is_wrapped_quickly_and_in_full(@TempDir Path tempDir) {
+        UUID accountId = UUID.randomUUID();
+        RegistryRecord draft = naturalPersonRecord(accountId, null);
+        RegistryRecord record = RegistryRecord.restore(draft.id(), EntryType.NATURAL_PERSON, draft.particulars(), null,
+                List.of("09"), List.of("1400"),
+                List.of(new DraftActReference("OTHER", Optional.empty(), Optional.empty(), "Щ".repeat(4000))),
+                draft.status(), null, null, accountId, null);
+        when(findRegistryRecord.findById(record.id())).thenReturn(Optional.of(record));
+
+        byte[] pdf = org.junit.jupiter.api.Assertions.assertTimeout(java.time.Duration.ofSeconds(5),
+                () -> service(tempDir).generate(record.id(), accountId, "x", "1234567890"));
+
+        try (PDDocument doc = Loader.loadPDF(pdf)) {
+            assertThat(new PDFTextStripper().getText(doc).chars().filter(c -> c == 'Щ').count()).isGreaterThanOrEqualTo(4000);
+        } catch (IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
     }
 
     @Test

@@ -99,7 +99,11 @@ public class PartnerApiClientService implements ManagePartnerApiClient, Authenti
     public PartnerApiClient deactivateByClientId(String clientId, Actor actor) {
         PartnerApiClient client = repository.findByClientId(clientId)
                 .orElseThrow(() -> new DomainException("Няма партньорски клиент с този идентификатор."));
-        PartnerApiClient saved = repository.save(client.withActive(false));
+        // Институцията може да активира клиента отново, затова тайната се подменя с неизвестна никому:
+        // старата (може би изтекла) вече не важи и за нов достъп е нужна ротация.
+        PartnerApiClient saved = repository.save(client
+                .withRotatedSecret(passwordEncoder.encode(PartnerApiClient.generateSecret()), Instant.now())
+                .withActive(false));
         journalClientEvent(new PartnerClientDeactivated(UUID.randomUUID(), RegistryIdentifier.of(saved.id()),
                 Instant.now(), actor), saved);
         return saved;

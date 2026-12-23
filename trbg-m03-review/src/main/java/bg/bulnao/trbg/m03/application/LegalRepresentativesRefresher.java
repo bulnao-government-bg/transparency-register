@@ -48,9 +48,13 @@ class LegalRepresentativesRefresher implements RefreshLegalRepresentatives {
             return;
         }
         if (item.proposedRegixRepresentatives().isPresent()) {
-            changeParticulars.changeParticulars(record.id(),
-                    ReconciliationService.withProposedRepresentatives(legal, item.proposedRegixRepresentatives().get()),
-                    record.principal(), record.policyAreas(), record.areaOfInterest(), actor,
+            // Справките в RegiX траят секунди, а се записва цялата партида — прочита се отново, за да не се
+            // върнат стари данни върху промяна, направена междувременно.
+            RegistryRecord fresh = findRegistryRecord.findById(registryRecordId).orElseThrow();
+            changeParticulars.changeParticulars(fresh.id(),
+                    ReconciliationService.withProposedRepresentatives((LegalEntityParticulars) fresh.particulars(),
+                            item.proposedRegixRepresentatives().get()),
+                    fresh.principal(), fresh.policyAreas(), fresh.areaOfInterest(), actor,
                     "Заявление за заличаване — актуализация на законните представители по ЕИК "
                             + legal.identity().identifier() + " от ТР/БУЛСТАТ.");
         }

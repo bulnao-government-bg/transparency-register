@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import DeclarationDocuments from "../components/DeclarationDocuments";
 import FormError from "../components/FormError";
+import ReasonModal from "../components/ReasonModal";
 import { Link, useParams } from "react-router-dom";
 import { registryRecords } from "../api/registryRecords";
 import { notifications } from "../api/notifications";
+import { reviewQueue } from "../api/reviewQueue";
 import { ENTRY_TYPE_LABELS, STATUS_LABELS } from "../utils/registryLabels";
 
 export default function RegistryRecordDetailPage() {
@@ -12,6 +14,23 @@ export default function RegistryRecordDetailPage() {
   const [inbox, setInbox] = useState([]);
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [deregistering, setDeregistering] = useState(false);
+  const [deregisterError, setDeregisterError] = useState(null);
+  const [busy, setBusy] = useState(false);
+
+  async function deregister(reason) {
+    setBusy(true);
+    setDeregisterError(null);
+    try {
+      await reviewQueue.deregisterOfficially(id, reason);
+      setDeregistering(false);
+      setRecord((r) => ({ ...r, status: "DEREGISTERED" }));
+    } catch (err) {
+      setDeregisterError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
 
   useEffect(() => {
     setLoading(true);
@@ -49,6 +68,31 @@ export default function RegistryRecordDetailPage() {
           <dd>{record.registrationNumber || "— (все още не е присвоен)"}</dd>
         </dl>
       )}
+      {!loading && record?.status === "REGISTERED" && (
+        <p>
+          <button
+            type="button"
+            className="button-danger"
+            onClick={() => {
+              setDeregisterError(null);
+              setDeregistering(true);
+            }}
+          >
+            Заличи служебно
+          </button>
+        </p>
+      )}
+      <ReasonModal
+        open={deregistering}
+        title="Служебно заличаване — действието е необратимо"
+        label="Основание"
+        placeholder="Посочете основанието за заличаване…"
+        confirmLabel="Заличи партидата"
+        busy={busy}
+        error={deregisterError}
+        onCancel={() => setDeregistering(false)}
+        onConfirm={deregister}
+      />
 
       <h2>Документи от подаването</h2>
       <div className="card">

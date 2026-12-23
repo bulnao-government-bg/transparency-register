@@ -206,10 +206,9 @@
      тях в .content). Печатът вече не е част от HTML/CSS изобщо — той е истински PDF signature
      widget (виж CertificatePdfSigner, М06), позициониран директно през PDFBox на координати,
      съответстващи 1:1 на тези тук (виж SEAL_WIDGET_* константите в адаптера) — на дясно от QR,
-     symmetric спрямо центъра на страницата. При необичайно дълги "Сфери на дейност"/"Области на
-     интерес" (факти в .content) е възможно рядко визуално застъпване с тях — съзнателно приет
-     компромис (по-добре рядко застъпване, отколкото подрязване на правно-значими декларирани
-     данни в официален документ). */
+     symmetric спрямо центъра на страницата. Дългите "Сфери на дейност"/"Области на интерес" се
+     изнасят в приложение на стр. 2 (виж CertificatePdfRendererAdapter) — .cert реже всичко извън
+     страницата и иначе целият ред с номера, датата и статуса изчезва. */
   .qr-block{
     position:absolute;
     left:94.5mm; bottom:31mm;
@@ -234,7 +233,23 @@
     letter-spacing:.2px;
   }
 
+  /* Дълго име: 24pt на няколко реда избутва данните извън страницата. */
+  .name.long{ font-size:14pt; max-width:240mm; }
+
+  /* Приложение (от стр. 2) — само когато сферите и областите не се побират на първата страница. */
+  .annex{
+    page:annex;
+    page-break-before:always;
+    width:249mm; /* 297 минус полетата: иначе се подрежда по ширината на първата страница и се реже отдясно */
+    font-size:11pt;
+    line-height:1.5;
+  }
+  .annex h2{ font-size:14pt; color:#062240; margin:0 0 4mm; }
+  .annex h3{ font-size:11.5pt; color:#062240; margin:5mm 0 1mm; }
+  .annex p{ margin:0; }
+
   @page{ size:297mm 210mm; margin:0; }
+  @page annex{ size:297mm 210mm; margin:18mm 24mm; }
 </style>
 </head>
 <body>
@@ -265,7 +280,7 @@
 
         <div class="lede">Настоящото удостоверение потвърждава, че</div>
 
-        <div class="name">{{FULL_NAME_OR_ENTITY_NAME}}</div>
+        <div class="name{{NAME_CLASS}}">{{FULL_NAME_OR_ENTITY_NAME}}</div>
 
         <div class="body-text">
           е вписан(а) в Регистъра за прозрачност в качеството на <b>представител на интереси</b>
@@ -285,14 +300,7 @@
             <div class="k">Статус на вписването</div>
             <div class="v">Вписване (към датата на издаване)</div>
           </div>
-          <div class="fact">
-            <div class="k">Сфери на дейност</div>
-            <div class="v">{{SPHERES_OF_ACTIVITY_JOINED}}</div>
-          </div>
-          <div class="fact">
-            <div class="k">Области на интерес</div>
-            <div class="v">{{INTEREST_AREAS_JOINED}}</div>
-          </div>
+          {{AREA_FACTS}}
         </div>
       </div>
 
@@ -311,5 +319,6 @@
         <div class="v">{{ISSUE_DATE}}</div>
       </div>
   </div>
+  {{ANNEX}}
 </body>
 </html>

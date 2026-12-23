@@ -14,6 +14,7 @@ import bg.bulnao.trbg.m10.port.in.SendNotification;
 import bg.bulnao.trbg.m10.port.out.RegistryRecordAccessPort;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -78,6 +79,16 @@ class NotificationController {
                 .filter(n -> internal || n.channel() == NotificationChannel.INTERNAL_INBOX)
                 .toList();
         return withReadState(visible).stream().map(NotificationController::withoutRecipientAddress).toList();
+    }
+
+    /** Цялата вътрешна кутия на текущия потребител с една заявка — по всички достъпни партиди и без изрична
+     * цел (същите партиди като баджа в {@link #unreadCount}). */
+    @GetMapping("/inbox")
+    List<NotificationResponse> myInbox() {
+        List<Notification> all = new ArrayList<>(findNotifications.findInboxByRegistryRecordIds(accessPort
+                .accessibleRecordIds(CurrentActor.currentAccountId(), CurrentActor.currentPersonIdentifier())));
+        all.addAll(findNotifications.findWithoutTarget());
+        return withReadState(all).stream().map(NotificationController::withoutRecipientAddress).toList();
     }
 
     /** Брой непрочетени съобщения за текущия потребител — за баджа в навигацията. Брои трите

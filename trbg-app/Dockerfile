@@ -56,4 +56,5 @@ RUN mkdir -p /app/data && chown trbg /app/data
 USER trbg
 
 EXPOSE 8080
-ENTRYPOINT ["java", "-jar", "app.jar"]
+# При изчерпана памет процесът спира и Docker го пуска отново, вместо да остане полуработещ.
+ENTRYPOINT ["java", "-XX:+ExitOnOutOfMemoryError", "-jar", "app.jar"]

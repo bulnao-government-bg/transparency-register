@@ -48,6 +48,9 @@ fi
 BACKOFFICE_PORT="$(sed -n 's/^[[:space:]]*TRBG_BACKOFFICE_PORT=\([0-9]\+\).*/\1/p' .env | tail -n1)"
 BACKOFFICE_PORT="${BACKOFFICE_PORT:-8081}"
 
+# Дневниците на контейнерите: най-много 10 файла по 50 MB на контейнер, иначе растат, докато запълнят диска.
+LOG_OPTS=(--log-driver json-file --log-opt max-size=50m --log-opt max-file=10)
+
 echo "==> docker build -t ${APP_IMAGE_TAG}"
 # --pull: иначе build-ът ползва вече сваления базов образ и пропуска поправките по сигурността в него.
 docker build --pull -f trbg-app/Dockerfile -t "$APP_IMAGE_TAG" .
@@ -66,7 +69,7 @@ cleanup() {
 trap cleanup EXIT
 
 echo "==> Стартиране на ${BACKOFFICE_CONTAINER_NAME} (http://localhost:${BACKOFFICE_PORT})"
-docker run -d --rm -p "${BACKOFFICE_PORT}:80" --name "$BACKOFFICE_CONTAINER_NAME" "$BACKOFFICE_IMAGE_TAG"
+docker run -d --rm "${LOG_OPTS[@]}" -p "${BACKOFFICE_PORT}:80" --name "$BACKOFFICE_CONTAINER_NAME" "$BACKOFFICE_IMAGE_TAG"
 
 echo "==> Стартиране на ${APP_CONTAINER_NAME} (http://localhost:8080, Ctrl+C спира и двата контейнера)"
 # Named volume за /app/data: там SealCertificateProvider пази seal.p12 —
@@ -74,6 +77,6 @@ echo "==> Стартиране на ${APP_CONTAINER_NAME} (http://localhost:8080
 # (--rm) генерира НОВ self-signed сертификат и старите подпечатани декларации
 # спират да са проверими срещу текущия. Docker копира собствеността от image-а
 # (trbg, виж trbg-app/Dockerfile) при първото създаване на volume-а.
-docker run --rm --network host --env-file .env \
+docker run --rm "${LOG_OPTS[@]}" --network host --env-file .env \
     -v "$APP_DATA_VOLUME:/app/data" \
     --name "$APP_CONTAINER_NAME" "$APP_IMAGE_TAG"

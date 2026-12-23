@@ -69,6 +69,14 @@ class NotificationRepositoryAdapter implements NotificationRepository {
     }
 
     @Override
+    public List<Notification> findInboxByRegistryRecordIds(List<RegistryIdentifier> registryRecordIds) {
+        return jpaRepository.findByRegistryRecordIdInAndChannel(
+                        registryRecordIds.stream().map(RegistryIdentifier::asUuid).toList(),
+                        NotificationChannel.INTERNAL_INBOX.name())
+                .stream().map(this::toDomain).toList();
+    }
+
+    @Override
     public List<Notification> findByRole(Actor.Role role) {
         return jpaRepository.findByRecipientRole(role.name()).stream().map(this::toDomain).toList();
     }

@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import FormError from "../components/FormError";
-import { registryRecords } from "../api/registryRecords";
 import { notifications } from "../api/notifications";
 import { usePageHeader } from "../components/PageHeaderContext";
 
@@ -12,7 +11,7 @@ const CHANNEL_LABELS = {
 
 /**
  * Вътрешна пощенска кутия — известията се пазят по партида (М10), не по акаунт директно;
- * тук ги агрегираме по всички партиди на текущия представител на интереси (може да има
+ * сървърът ги събира по всички партиди на текущия представител на интереси (може да има
  * повече от една — виж "Моите регистрации"). "Прочетено" е per-акаунт (виж бекенда) —
  * маркира се при отваряне на реда, не автоматично при зареждане на списъка.
  */
@@ -23,19 +22,9 @@ export default function InboxPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    Promise.all([
-      registryRecords
-        .findMine()
-        .then((records) =>
-          Promise.all(records.map((r) => notifications.byRegistryRecord(r.id).catch(() => [])))
-        )
-        .then((lists) => lists.flat()),
-      notifications.withoutTarget().catch(() => []),
-    ])
-      .then(([byRecord, targetless]) => {
-        const flat = [...byRecord, ...targetless].sort((a, b) => new Date(b.sentAt) - new Date(a.sentAt));
-        setItems(flat);
-      })
+    notifications
+      .inbox()
+      .then((list) => setItems(list.sort((a, b) => new Date(b.sentAt) - new Date(a.sentAt))))
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
   }, []);
@@ -71,7 +60,7 @@ export default function InboxPage() {
             </tr>
           </thead>
           <tbody>
-            {items.length === 0 && !loading && (
+            {items.length === 0 && !loading && !error && (
               <tr>
                 <td colSpan={6}>Нямате съобщения.</td>
               </tr>

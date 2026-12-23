@@ -19,6 +19,8 @@ public interface NotificationRepository {
 
     List<Notification> findByRegistryRecordId(RegistryIdentifier registryRecordId);
 
+    List<Notification> findInboxByRegistryRecordIds(List<RegistryIdentifier> registryRecordIds);
+
     List<Notification> findByRole(Actor.Role role);
 
     /** Известия без изрична цел (нито партида, нито роля) в канал INTERNAL_INBOX — видими за

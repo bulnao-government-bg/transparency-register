@@ -67,4 +67,5 @@ public class DeclarationSealEntity {
 
     public String getHash() { return hash; }
     public byte[] getDocument() { return document; }
+    public Instant getSealedAt() { return sealedAt; }
 }

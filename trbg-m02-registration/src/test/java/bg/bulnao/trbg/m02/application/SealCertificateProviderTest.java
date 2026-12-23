@@ -55,6 +55,27 @@ class SealCertificateProviderTest {
     }
 
     @Test
+    void a_key_that_cannot_sign_stops_the_start_and_expiry_is_announced(@TempDir Path tempDir) throws Exception {
+        var generator = java.security.KeyPairGenerator.getInstance("EC");
+        KeyStore ec = KeyStore.getInstance("PKCS12");
+        ec.load(null, null);
+        ec.setKeyEntry("ec", generator.generateKeyPair().getPrivate(), "p".toCharArray(), new X509Certificate[]{
+                new SealCertificateProvider(tempDir.resolve("a.p12").toString(), "p").certificate()});
+        Path file = tempDir.resolve("ec.p12");
+        try (var out = Files.newOutputStream(file)) {
+            ec.store(out, "p".toCharArray());
+        }
+        assertThatThrownBy(() -> new SealCertificateConfig().sealCertificateProvider(file.toString(), "p"))
+                .hasMessageContaining("RSA");
+
+        var now = java.time.Instant.parse("2027-01-10T10:00:00Z");
+        var day = java.time.Duration.ofDays(1);
+        assertThat(SealExpiryCheck.warning(now.plus(day.multipliedBy(31)), now)).isEmpty();
+        assertThat(SealExpiryCheck.warning(now.plus(day.multipliedBy(29)), now)).get().asString().contains("изтича на");
+        assertThat(SealExpiryCheck.warning(now.minus(day), now)).get().asString().contains("изтекъл на");
+    }
+
+    @Test
     void certificate_subject_identifies_the_institution() {
         SealCertificateProvider provider = new SealCertificateProvider(
                 java.nio.file.Path.of(System.getProperty("java.io.tmpdir"), "seal-subject-test.p12").toString(),

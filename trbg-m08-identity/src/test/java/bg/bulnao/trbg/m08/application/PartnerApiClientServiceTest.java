@@ -77,6 +77,18 @@ class PartnerApiClientServiceTest {
     }
 
     @Test
+    void after_an_administrator_blocks_the_client_reactivation_needs_a_new_secret() {
+        IssuedCredentials issued = service.create("0500", "admin", TEST_ACTOR);
+
+        service.deactivateByClientId(issued.clientId(), TEST_ACTOR);
+        service.setActive("0500", true, TEST_ACTOR);
+
+        assertThat(service.authenticate(issued.clientId(), issued.clientSecret())).isEmpty();
+        assertThat(service.authenticate(issued.clientId(), service.rotateSecret("0500", TEST_ACTOR).clientSecret()))
+                .contains("0500");
+    }
+
+    @Test
     void a_key_deactivated_while_the_secret_is_being_checked_stays_deactivated() {
         IssuedCredentials issued = service.create("0500", "admin", TEST_ACTOR);
 

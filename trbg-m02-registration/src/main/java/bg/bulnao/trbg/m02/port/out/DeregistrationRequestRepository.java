@@ -25,7 +25,7 @@ public interface DeregistrationRequestRepository {
 
     /** {@code signatureValid}/{@code failureReason} — само за {@code SIGNED_DECLARATION}. */
     record Document(String id, DocumentKind kind, String signerIdentifier, String label, String sha256,
-                    Boolean signatureValid, String failureReason) {
+                    Boolean signatureValid, String failureReason, java.time.Instant createdAt) {
     }
 
     /** Печатът (запечатаният PDF за подписване) за подписващ — по един на (заявление, подписващ). */

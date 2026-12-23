@@ -77,24 +77,32 @@ public class DeclarationPreviewService implements GenerateDeclarationPreview, Ge
         // find→подпис→запис е атомарно: втора паралелна заявка получава СЪЩИЯ печат (подписът носи време).
         // Транзакцията е ВЪТРЕ в заключването: commit-ът настъпва преди освобождаване на ключа.
         synchronized (sealLocks.computeIfAbsent(id + "/" + signer.identifier(), k -> new Object())) {
-            return tx.execute(status -> sealOnce(id, record, signer));
-        }
-    }
-
-    private byte[] sealOnce(RegistryIdentifier id, RegistryRecord record, Person signer) {
-        {
-            var existing = sealRepository.find(id, signer.identifier());
+            var existing = sealRepository.find(id, signer.identifier()).filter(seal -> !isStale(seal, record));
             if (existing.isPresent()) {
                 return existing.get().document();
             }
+            // Извън транзакцията: бавен PDF не бива да държи връзка с базата.
             byte[] unsignedPdf = DeclarationPdfRenderer.render(record, new NomenclatureLookup(readNomenclature), signer);
             DeclarationPdfSigner.SealedPdf sealed = new DeclarationPdfSigner(certificateProvider).seal(unsignedPdf);
-            sealRepository.save(id, signer.identifier(), sealed.sha256Hash(), sealed.bytes());
-            journal.append(new DeclarationSealed(UUID.randomUUID(), id, Instant.now(), Actor.AutomatedSystem.TRBG,
-                            id, signer.identifier(), sealed.sha256Hash()),
-                    PayloadJson.serialize(new SealPayload(signer.identifier(), sealed.sha256Hash())));
-            return sealed.bytes();
+            return tx.execute(status -> store(record, signer, sealed));
         }
+    }
+
+    private byte[] store(RegistryRecord record, Person signer, DeclarationPdfSigner.SealedPdf sealed) {
+        RegistryIdentifier id = record.id();
+        journal.lockChain(id); // паралелна промяна на данните изчаква — иначе старите биха минали за актуални
+        DeclarationService.requireUnchanged(record, findRegistryRecord.findById(id));
+        sealRepository.save(id, signer.identifier(), sealed.sha256Hash(), sealed.bytes());
+        journal.append(new DeclarationSealed(UUID.randomUUID(), id, Instant.now(), Actor.AutomatedSystem.TRBG,
+                        id, signer.identifier(), sealed.sha256Hash()),
+                PayloadJson.serialize(new SealPayload(signer.identifier(), sealed.sha256Hash())));
+        return sealed.bytes();
+    }
+
+    /** Печат отпреди последната промяна на партидата (указани нередовности, поправени данни) — декларацията се
+     * генерира и подписва наново, както при заявлението за заличаване. */
+    static boolean isStale(DeclarationSealRepository.Seal seal, RegistryRecord record) {
+        return record.lastModifiedAt() != null && seal.sealedAt().isBefore(record.lastModifiedAt());
     }
 
     @Override
@@ -130,7 +138,7 @@ public class DeclarationPreviewService implements GenerateDeclarationPreview, Ge
         switch (record.status()) {
             case DRAFT, SUBMITTED, UNDER_REVIEW, CORRECTIONS_REQUESTED -> { }
             default -> throw new DomainException(
-                    "Партидата не приема декларация в текущия си статус (" + record.status() + ").");
+                    "Партидата не приема декларация в текущия си статус.");
         }
     }
 

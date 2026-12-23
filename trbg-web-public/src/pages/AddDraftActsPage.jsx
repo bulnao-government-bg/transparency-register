@@ -1,10 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import FormError from "../components/FormError";
 import { Link, useParams } from "react-router-dom";
 import { registryRecords } from "../api/registryRecords";
 import { registryLookups } from "../api/registryLookups";
 import DraftActRow from "../components/DraftActRow";
-import { applyBulgarianValidationMessages } from "../utils/bgValidation";
 import { ACT_TYPE_CONSULTATION, ACT_TYPE_PARLIAMENT_SIGNATURE } from "../utils/actIdentifierMask";
 import { formatDate, sortByDateDesc } from "../utils/dateFormat";
 import { useActTypeName } from "../hooks/useActTypeName";
@@ -36,8 +35,6 @@ export default function AddDraftActsPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
   const [saved, setSaved] = useState(false);
-  const formRef = useRef(null);
-  useEffect(() => applyBulgarianValidationMessages(formRef.current), [draftActs]);
 
   useEffect(() => {
     registryRecords
@@ -153,7 +150,7 @@ export default function AddDraftActsPage() {
       </p>
 
       <h2>Нови проекти на актове</h2>
-      <form ref={formRef} className="stacked-form" onSubmit={handleSubmit}>
+      <form className="stacked-form" onSubmit={handleSubmit}>
         <fieldset>
           <legend>Проекти на актове по чл. 3, ал. 1 ЗППИ</legend>
           {draftActs.map((d, i) => (

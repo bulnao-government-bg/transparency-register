@@ -6,6 +6,10 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.TransactionStatus;
+import org.springframework.transaction.support.SimpleTransactionStatus;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
@@ -20,7 +24,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class PartnerIdempotencyTest {
 
     private final FakeStore store = new FakeStore();
-    private final PartnerIdempotency idempotency = new PartnerIdempotency(store, new ObjectMapper());
+    private final PartnerIdempotency idempotency = new PartnerIdempotency(store, new ObjectMapper(), store);
 
     private record Body(String topic) {
     }
@@ -109,8 +113,49 @@ class PartnerIdempotencyTest {
         assertThat(runs).hasValue(1);
     }
 
-    private static final class FakeStore implements PartnerRequestStore {
+    /** Двама едновременни: вторият не вижда ключа, но вмъкването му се отказва — връща отговора на първия. */
+    @Test
+    void a_racing_duplicate_replays_the_first_answer() {
+        Body body = new Body("b");
+        apply("key-1", "client-a", "/api/v1/partner/meetings", body, () -> new Result("първи"));
+        store.hideOnce = true;
+
+        ResponseEntity<Object> second = apply("key-1", "client-a", "/api/v1/partner/meetings", body, () -> new Result("втори"));
+
+        assertThat(second.getBody().toString()).contains("първи");
+    }
+
+    /** Нарушение на ограничение вътре в самото действие не е „зает ключ“. */
+    @Test
+    void an_integrity_error_inside_the_action_is_not_a_taken_key() {
+        assertThatThrownBy(() -> apply("key-1", "client-a", "/api/v1/partner/meetings", new Body("b"), () -> {
+            throw new DataIntegrityViolationException("друго");
+        })).isInstanceOf(DataIntegrityViolationException.class);
+        assertThat(store.rows).isEmpty();
+    }
+
+    private static final class FakeStore implements PartnerRequestStore, PlatformTransactionManager {
+        private Map<String, PartnerRequestEntity> beforeTransaction = Map.of();
+
+        @Override
+        public TransactionStatus getTransaction(TransactionDefinition definition) {
+            beforeTransaction = new HashMap<>(rows);
+            return new SimpleTransactionStatus();
+        }
+
+        @Override
+        public void commit(TransactionStatus status) {
+        }
+
+        @Override
+        public void rollback(TransactionStatus status) {
+            rows.clear();
+            rows.putAll(beforeTransaction);
+        }
+
         private final Map<String, PartnerRequestEntity> rows = new HashMap<>();
+
+        private boolean hideOnce;
 
         private static String key(String clientId, String idempotencyKey) {
             return clientId + '\0' + idempotencyKey;
@@ -118,6 +163,10 @@ class PartnerIdempotencyTest {
 
         @Override
         public Optional<PartnerRequestEntity> find(String clientId, String idempotencyKey) {
+            if (hideOnce) {
+                hideOnce = false;
+                return Optional.empty();
+            }
             return Optional.ofNullable(rows.get(key(clientId, idempotencyKey)));
         }
 
@@ -136,11 +185,6 @@ class PartnerIdempotencyTest {
         @Override
         public void complete(PartnerRequestEntity entity, int responseStatus, String responseBody) {
             entity.complete(responseStatus, responseBody);
-        }
-
-        @Override
-        public void release(PartnerRequestEntity entity) {
-            rows.remove(key(entity.getClientId(), entity.getIdempotencyKey()));
         }
 
         @Override

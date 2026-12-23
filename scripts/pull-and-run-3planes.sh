@@ -37,6 +37,9 @@ GW_IMAGE="trbg-gateway:local"
 GW_NAME="trbg-gateway"
 CERT_DIR="$REPO_ROOT/deploy/nginx/certs"
 
+# Дневниците на контейнерите: най-много 10 файла по 50 MB на контейнер, иначе растат, докато запълнят диска.
+LOG_OPTS=(--log-driver json-file --log-opt max-size=50m --log-opt max-file=10)
+
 # без .git (код, получен като архив) няма какво да се тегли; след `git checkout <версия>` няма клон и git pull
 # би спрял скрипта — стартира се точно избраната версия (docs/backup-restore.md, „Връщане към предишна версия“)
 if [[ -d .git ]]; then
@@ -107,13 +110,13 @@ docker rm -f "$APP_NAME" "$GW_NAME" &>/dev/null || true
 
 echo "==> Стартиране на ${APP_NAME} (само на ${NET}, без публикувани портове)"
 # DB_HOST се override-ва тук — .env може да пази localhost за локален `mvn spring-boot:run`.
-docker run -d --restart unless-stopped --name "$APP_NAME" --network "$NET" \
+docker run -d --restart unless-stopped --name "$APP_NAME" --network "$NET" "${LOG_OPTS[@]}" \
     --env-file .env -e DB_HOST="$HOST_GATEWAY_IP" \
     -v "$APP_DATA_VOLUME:/app/data" \
     "$APP_IMAGE"
 
 echo "==> Стартиране на ${GW_NAME} (публична :${PUBLIC_PORT}->:${PUBLIC_SSL_PORT} (${PUBLIC_HOSTNAME}) · ${BO_SUMMARY} · партньорска :${PARTNER_PORT})"
-docker run -d --restart unless-stopped --name "$GW_NAME" --network "$NET" \
+docker run -d --restart unless-stopped --name "$GW_NAME" --network "$NET" "${LOG_OPTS[@]}" \
     -p "${PUBLIC_PORT}:${PUBLIC_PORT}" -p "${PUBLIC_SSL_PORT}:${PUBLIC_SSL_PORT}" \
     "${BO_PUBLISH[@]}" -p "${PARTNER_PORT}:8082" \
     -v "$CERT_DIR:/etc/nginx/certs:ro" \

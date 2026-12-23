@@ -34,11 +34,6 @@ class PartnerRequestStoreAdapter implements PartnerRequestStore {
     }
 
     @Override
-    public void release(PartnerRequestEntity entity) {
-        repository.delete(entity);
-    }
-
-    @Override
     public int deleteOlderThan(Instant before) {
         return (int) repository.deleteByCreatedAtBefore(before);
     }

@@ -56,17 +56,30 @@ public class CertificatePdfRendererAdapter implements RenderCertificatePdf {
        1px=1pt съответствие с физическия размер на widget-а — компромис с print sharpness,
        приет съзнателно заради тази конкретна API рамка. */
     private static final int SEAL_WIDGET_DPI = 72;
+    /** Най-дългият списък (сфери или области), който се побира в карето си над QR кода и печата — два реда. */
+    private static final int MAX_FACT_CHARS = 50;
+    /** Над толкова знака името е с по-дребен шрифт. */
+    private static final int MAX_LARGE_NAME_CHARS = 60;
 
     @Override
     public byte[] render(CertificateContent content) {
         try {
+            String spheres = escape(content.spheresOfActivityJoined());
+            String areas = escape(content.interestAreasJoined());
+            boolean longName = content.fullNameOrEntityName().length() > MAX_LARGE_NAME_CHARS;
+            boolean annex = longName || Math.max(spheres.length(), areas.length()) > MAX_FACT_CHARS;
             String html = loadTemplate(TEMPLATE_PATH)
+                    .replace("{{NAME_CLASS}}", longName ? " long" : "")
+                    .replace("{{AREA_FACTS}}", annex
+                            ? fact("Сфери и области", "Вижте приложението на стр. 2")
+                            : fact("Сфери на дейност", spheres) + fact("Области на интерес", areas))
+                    .replace("{{ANNEX}}", !annex ? "" : "<div class=\"annex\"><h2>Приложение към удостоверение за "
+                            + "вписване № " + escape(content.registrationNumber()) + "</h2><h3>Сфери на дейност</h3><p>"
+                            + spheres + "</p><h3>Области на интерес</h3><p>" + areas + "</p></div>")
                     .replace("{{FULL_NAME_OR_ENTITY_NAME}}", escape(content.fullNameOrEntityName()))
                     .replace("{{REGISTRATION_NUMBER}}", escape(content.registrationNumber()))
                     .replace("{{REGISTRATION_DATE}}", escape(content.registrationDate()))
                     .replace("{{ISSUE_DATE}}", escape(content.issueDate()))
-                    .replace("{{SPHERES_OF_ACTIVITY_JOINED}}", escape(content.spheresOfActivityJoined()))
-                    .replace("{{INTEREST_AREAS_JOINED}}", escape(content.interestAreasJoined()))
                     .replace("{{VERIFY_URL}}", escape(content.verifyUrl()))
                     .replace("{{QR_CODE_DATA_URI}}", qrDataUri(content.verifyUrl()));
             String logo = logoDataUri();
@@ -76,6 +89,12 @@ public class CertificatePdfRendererAdapter implements RenderCertificatePdf {
         } catch (IOException e) {
             throw new DomainException("Неуспешно генериране на PDF на удостоверението.");
         }
+    }
+
+    /** Интервалът накрая е нужен: между inline-block каретата иначе няма къде да се пренесе редът. */
+    private static String fact(String label, String escapedValue) {
+        return "<div class=\"fact\"><div class=\"k\">" + label + "</div><div class=\"v\">" + escapedValue
+                + "</div></div> ";
     }
 
     @Override

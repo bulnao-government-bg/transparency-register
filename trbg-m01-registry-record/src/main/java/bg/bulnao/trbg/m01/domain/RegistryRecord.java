@@ -198,10 +198,13 @@ public final class RegistryRecord {
      * плюс возложителя ({@code newPrincipal}) — трябва да остане същият субект (същия вид И
      * идентификатор), само редактируемите му полета могат да се сменят — заключването им е
      * грижа на извикващия, виж {@code RegistryRecordController.applyChange}.
+     *
+     * <p>Допуска се и при указани нередовности (чл. 7, ал. 2), за да могат да бъдат отстранени —
+     * декларацията тогава се генерира наново (виж {@code DeclarationPreviewService#isStale}, М02).
      */
     public ParticularsChanged changeParticulars(Particulars newParticulars, Optional<Principal> newPrincipal,
                                                  List<String> newPolicyAreas, List<String> newAreaOfInterest, Actor actor) {
-        requireStatus(RegistrationStatus.REGISTERED);
+        requireStatus(RegistrationStatus.REGISTERED, RegistrationStatus.CORRECTIONS_REQUESTED);
         if (newParticulars.entryType() != this.entryType) {
             throw new DomainException("Не може да се смени видът на партидата (%s) чрез промяна на обстоятелства"
                     .formatted(this.entryType));
@@ -279,6 +282,9 @@ public final class RegistryRecord {
 
     /** Служебно заличаване (чл. 8, ал. 2–3 от Наредбата). */
     public RegistryRecordDeregistered deregisterOfficially(String reason, Actor actor) {
+        if (reason == null || reason.isBlank()) {
+            throw new DomainException("Въведете основание за служебното заличаване.");
+        }
         return deregister(DeregistrationType.OFFICIAL, reason, actor);
     }
 
@@ -308,7 +314,7 @@ public final class RegistryRecord {
         Set<RegistrationStatus> allowedSet = EnumSet.noneOf(RegistrationStatus.class);
         allowedSet.addAll(java.util.List.of(allowed));
         if (!allowedSet.contains(status)) {
-            throw new DomainException("Невалиден преход от статус %s (позволени: %s)".formatted(status, allowedSet));
+            throw new DomainException("Действието не е възможно в текущия статус на партидата.");
         }
     }
 

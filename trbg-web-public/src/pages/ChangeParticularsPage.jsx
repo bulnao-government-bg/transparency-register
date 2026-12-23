@@ -1,9 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import FormError from "../components/FormError";
 import { Link, useParams } from "react-router-dom";
 import { registryRecords } from "../api/registryRecords";
 import NomenclatureMultiSelect from "../components/NomenclatureMultiSelect";
-import { applyBulgarianValidationMessages } from "../utils/bgValidation";
 import { PHONE_PATTERN, maskPhone } from "../utils/phoneMask";
 import { usePageHeader } from "../components/PageHeaderContext";
 
@@ -32,8 +31,6 @@ export default function ChangeParticularsPage() {
   const [saved, setSaved] = useState(false);
   const [policyAreas, setPolicyAreas] = useState([]);
   const [areaOfInterest, setAreaOfInterest] = useState([]);
-  const formRef = useRef(null);
-  useEffect(() => applyBulgarianValidationMessages(formRef.current), [form]);
 
   useEffect(() => {
     registryRecords
@@ -153,6 +150,12 @@ export default function ChangeParticularsPage() {
     return (
       <section className="narrow">
         <p className="notice">Промяната е записана.</p>
+        {record.status === "CORRECTIONS_REQUESTED" && (
+          <p>
+            Предишната декларация вече не важи — изтеглете новата, подпишете я и я подайте.{" "}
+            <Link to={`/account/register/${id}`}>Към декларацията</Link>
+          </p>
+        )}
         <Link to="/account/registrations" className="button-link">
           Обратно към моите регистрации
         </Link>
@@ -178,7 +181,7 @@ export default function ChangeParticularsPage() {
         се свържете със Сметната палата.
       </p>
 
-      <form ref={formRef} className="stacked-form" onSubmit={handleSubmit}>
+      <form className="stacked-form" onSubmit={handleSubmit}>
         {isNatural && (
           nameEditable ? (
             <>

@@ -123,7 +123,8 @@ export default function DateInput({ value, onChange, maxIso, required, id, disab
   // Формулярът не се изпраща, докато в полето стои нещо, което не е приета дата.
   const textInputRef = useRef(null);
   const problem = text && !iso ? "Въведете датата като ДД-ММ-ГГГГ." : tooLate ? "Датата не може да бъде в бъдещето." : "";
-  useEffect(() => textInputRef.current.setCustomValidity(problem), [problem]);
+  // value: изборът от календара не праща input/change и не чисти грешката от bgValidation.js; text: писането я чисти.
+  useEffect(() => textInputRef.current.setCustomValidity(problem), [problem, value, text]);
 
   return (
     <>

@@ -3,6 +3,7 @@ import FormError from "../components/FormError";
 import { Link, useNavigate } from "react-router-dom";
 import { beginSamlLogin, useAuth } from "../auth/AuthContext";
 import EauthPanel from "../components/EauthPanel";
+import LoginUnavailable from "../components/LoginUnavailable";
 import NomenclatureSelect from "../components/NomenclatureSelect";
 import { fileToBase64 } from "../utils/fileToBase64";
 
@@ -171,7 +172,9 @@ export default function SignupPage() {
 
       {!identity && identityLoading && <p>Установяване на самоличността от регистъра…</p>}
 
-      {!identity && !identityLoading && eauthMode !== null && (
+      {eauthMode === "error" && <LoginUnavailable />}
+
+      {!identity && !identityLoading && (saml || eauthMode === "mock") && (
         <>
           <p className="lead">
             Тук се създава потребител за вход в системата. Изберете роля, след което потвърдете самоличността си

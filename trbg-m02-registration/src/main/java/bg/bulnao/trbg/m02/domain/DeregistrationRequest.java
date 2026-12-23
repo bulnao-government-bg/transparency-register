@@ -117,7 +117,7 @@ public final class DeregistrationRequest {
 
     private void requireStatus(Status... allowed) {
         if (!Set.of(allowed).contains(status)) {
-            throw new DomainException("Заявлението за заличаване не позволява това действие в статус " + status + ".");
+            throw new DomainException("Заявлението за заличаване не позволява това действие в текущия си статус.");
         }
     }
 

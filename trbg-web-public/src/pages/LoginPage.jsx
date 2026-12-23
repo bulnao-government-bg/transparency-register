@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { beginSamlLogin, IDLE_LOGOUT_FLAG, useAuth } from "../auth/AuthContext";
 import EauthPanel from "../components/EauthPanel";
+import LoginUnavailable from "../components/LoginUnavailable";
 
 export default function LoginPage() {
   const { login, eauthMode } = useAuth();
@@ -32,6 +33,7 @@ export default function LoginPage() {
         </p>
       )}
       {location.state?.justRegistered && <p className="notice">Регистрацията е успешна — можете да влезете.</p>}
+      {eauthMode === "error" && <LoginUnavailable />}
       {eauthMode === "saml" ? (
         <a
           className="button-link"

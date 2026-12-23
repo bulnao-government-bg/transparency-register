@@ -484,6 +484,10 @@ class RegistryRecordController {
      * номера) — огледално на {@code phoneMask.js} (trbg-web-public), която маскира входа в същия формат. */
     private static final String MOBILE_PHONE_PATTERN = "\\+[1-9][0-9]{7,14}|0[0-9]{9}";
 
+    /** Всеки акт влиза в PDF-а на декларацията — таван срещу безкрайно дълъг документ. */
+    private static final int MAX_DRAFT_ACTS = 100;
+    private static final String TOO_MANY_DRAFT_ACTS = "Най-много " + MAX_DRAFT_ACTS + " проекта на актове наведнъж.";
+
     record SubmitNaturalPersonRequest(
             @NotNull @Valid PersonRequest person,
             @NotBlank @Email @Size(max = 255) String email,
@@ -491,7 +495,7 @@ class RegistryRecordController {
             @Positive Integer numPersons,
             @NotEmpty List<String> policyAreas,
             @NotEmpty List<String> areaOfInterest,
-            @NotEmpty List<@Valid DraftActRequest> draftActs,
+            @NotEmpty @Size(max = MAX_DRAFT_ACTS, message = TOO_MANY_DRAFT_ACTS) List<@Valid DraftActRequest> draftActs,
             @Valid PrincipalRequest principal) {
     }
 
@@ -503,7 +507,7 @@ class RegistryRecordController {
             @Positive int numPersons,
             @NotEmpty List<String> policyAreas,
             @NotEmpty List<String> areaOfInterest,
-            @NotEmpty List<@Valid DraftActRequest> draftActs,
+            @NotEmpty @Size(max = MAX_DRAFT_ACTS, message = TOO_MANY_DRAFT_ACTS) List<@Valid DraftActRequest> draftActs,
             @Valid PrincipalRequest principal) {
     }
 
@@ -560,7 +564,7 @@ class RegistryRecordController {
             @Size(max = 255) String companyName) {
     }
 
-    record AddDraftActsRequest(@NotEmpty List<@Valid DraftActRequest> draftActs) {
+    record AddDraftActsRequest(@NotEmpty @Size(max = MAX_DRAFT_ACTS, message = TOO_MANY_DRAFT_ACTS) List<@Valid DraftActRequest> draftActs) {
     }
 
     record IdResponse(String id) {

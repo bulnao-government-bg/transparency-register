@@ -86,7 +86,8 @@ class DeregistrationRequestRepositoryAdapter implements DeregistrationRequestRep
                 .sorted(Comparator.comparing(DeregistrationDocumentEntity::getKind)
                         .thenComparing(DeregistrationDocumentEntity::getCreatedAt))
                 .map(e -> new Document(e.getId().toString(), DocumentKind.valueOf(e.getKind()), e.getSignerIdentifier(),
-                        e.getLabel(), e.getSha256(), e.getSignatureValid(), e.getFailureReason()))
+                        e.getLabel(), e.getSha256(), e.getSignatureValid(), e.getFailureReason(),
+                        e.getCreatedAt()))
                 .toList();
     }
 

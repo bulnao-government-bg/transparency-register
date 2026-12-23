@@ -94,17 +94,16 @@ export function AuthProvider({ children }) {
   }, [session, logout]);
 
   // "mock" (dev ЕГН/ЛНЧ панел) или друго (saml/реален деплой — вход само с КЕП). null докато не дойде отговорът;
-  // при грешка → "mock" (dev без бекенд). Мок ендпойнтите връщат 404 извън mock режима, затова панелът там е безсмислен.
+  // при грешка → "error" — никога пробният панел. Мок ендпойнтите връщат 404 извън mock режима, затова панелът там е безсмислен.
   const [eauthMode, setEauthMode] = useState(null);
+  // Нов опит за проверка на сертификата (напр. след като е поставен КЕП) — задейства ефекта по-долу.
+  const [certAttempt, setCertAttempt] = useState(0);
   useEffect(() => {
     api
       .get("/api/v1/auth/eauth/config")
       .then((cfg) => setEauthMode(cfg.mode))
-      .catch(() => setEauthMode("mock"));
-  }, []);
-
-  // Нов опит за проверка на сертификата (напр. след като е поставен КЕП) — задейства ефекта по-долу.
-  const [certAttempt, setCertAttempt] = useState(0);
+      .catch(() => setEauthMode("error"));
+  }, [certAttempt]);
   const retryCert = useCallback(() => {
     setNoAccess(false);
     setCertError(null);

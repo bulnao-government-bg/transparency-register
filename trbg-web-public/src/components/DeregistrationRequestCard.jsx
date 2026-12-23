@@ -49,6 +49,8 @@ export default function DeregistrationRequestCard({ record, onDeregistered }) {
   const isOpen = status === "DRAFT" || status === "UNDER_REVIEW" || status === "CORRECTIONS_REQUESTED";
   const correctionsExpired = status === "CORRECTIONS_REQUESTED" && new Date(request.deadline) < new Date();
   const signable = status === "DRAFT" || (status === "CORRECTIONS_REQUESTED" && !correctionsExpired);
+  // При непроменени данни стигат само исканите документи — подписаното вече важи (DeregistrationRequestService#submit).
+  const correcting = status === "CORRECTIONS_REQUESTED";
   const isSelf = overview.signers.some((s) => s.identifier === session?.username);
 
   async function run(action) {
@@ -89,11 +91,12 @@ export default function DeregistrationRequestCard({ record, onDeregistered }) {
   async function submit(e) {
     e.preventDefault();
     const signed = Object.entries(signerFiles).filter(([, f]) => f);
-    if (signed.length === 0) {
-      setError("Прикачете поне една подписана декларация.");
+    const hasOther = authorizationFile || attachments.some((a) => a.file);
+    if (correcting ? signed.length === 0 && !hasOther : signed.length === 0) {
+      setError(correcting ? "Приложете поне един документ." : "Прикачете поне една подписана декларация.");
       return;
     }
-    if (!isSelf && !authorizationFile) {
+    if (!correcting && !isSelf && !authorizationFile) {
       setError("Прикачете пълномощно, което изрично обхваща заличаване на вписването.");
       return;
     }
@@ -102,7 +105,7 @@ export default function DeregistrationRequestCard({ record, onDeregistered }) {
         declarations: await Promise.all(
           signed.map(async ([signerIdentifier, f]) => ({ signerIdentifier, documentBase64: await fileToBase64(f) })),
         ),
-        authorizationDocumentBase64: isSelf ? null : await fileToBase64(authorizationFile),
+        authorizationDocumentBase64: isSelf || !authorizationFile ? null : await fileToBase64(authorizationFile),
         attachments: await Promise.all(
           attachments.filter((a) => a.file).map(async (a) => ({
             description: a.description.trim() || null,
@@ -178,7 +181,8 @@ export default function DeregistrationRequestCard({ record, onDeregistered }) {
           <p>Указания за отстраняване на нередовности (срок до {formatDate(request.deadline)}):</p>
           <p style={{ whiteSpace: "pre-wrap" }}>{request.instructions}</p>
           <p>
-            Подайте наново подписаните декларации{isSelf ? "" : " и пълномощното"}. Пълният текст е и в{" "}
+            Ако се искат само документи, приложете ги и подайте — подписаната декларация{isSelf ? "" : " и пълномощното"} и
+            приложеното досега остават в сила. Ако данните по партидата са променени, подпишете и новата декларация. Пълният текст е и в{" "}
             <Link to="/account/inbox">Съобщения</Link>.
           </p>
         </div>
@@ -187,7 +191,7 @@ export default function DeregistrationRequestCard({ record, onDeregistered }) {
       {signable && (
         <form className="stacked-form" onSubmit={submit}>
           <p>
-            Изтеглете заявлението-декларация за всеки подписващ, подпишете го с квалифициран електронен подпис (PAdES)
+            {correcting && "Само ако е нужна нова декларация: "}Изтеглете заявлението-декларация за всеки подписващ, подпишете го с квалифициран електронен подпис (PAdES)
             и го качете.
           </p>
           <table className="results-table">
@@ -242,7 +246,7 @@ export default function DeregistrationRequestCard({ record, onDeregistered }) {
           )}
 
           <fieldset>
-            <legend>Допълнителни документи (по желание)</legend>
+            <legend>Допълнителни документи{correcting ? "" : " (по желание)"}</legend>
             {attachments.map((a, i) => (
               <div key={a.id} className="row-actions">
                 <input

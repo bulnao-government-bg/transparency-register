@@ -6,11 +6,16 @@ import org.bouncycastle.cert.jcajce.JcaX509CertificateConverter;
 import org.bouncycastle.openssl.PEMKeyPair;
 import org.bouncycastle.openssl.PEMParser;
 import org.bouncycastle.openssl.jcajce.JcaPEMKeyConverter;
+import org.opensaml.saml.common.xml.SAMLConstants;
+import org.opensaml.saml.saml2.metadata.SPSSODescriptor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.saml2.core.Saml2X509Credential;
+import org.springframework.security.saml2.provider.service.metadata.OpenSaml5MetadataResolver;
+import org.springframework.security.saml2.provider.service.metadata.RequestMatcherMetadataResponseResolver;
+import org.springframework.security.saml2.provider.service.metadata.Saml2MetadataResponseResolver;
 import org.springframework.security.saml2.provider.service.web.authentication.OpenSaml5AuthenticationRequestResolver;
 import org.springframework.security.saml2.provider.service.web.authentication.Saml2AuthenticationRequestResolver;
 import org.springframework.security.saml2.provider.service.registration.RelyingPartyRegistration;
@@ -65,6 +70,10 @@ public class EauthSamlConfig {
         }
         if (signingCredential != null) {
             builder.signingX509Credentials(credentials -> credentials.add(signingCredential));
+            // Продукционната еАвт криптира assertion-а със сертификата от нашата метадата; без него спира с
+            // "Key encryption credential and contained key are required". Същият ключ, както при другите системи.
+            builder.decryptionX509Credentials(credentials -> credentials.add(Saml2X509Credential.decryption(
+                    signingCredential.getPrivateKey(), signingCredential.getCertificate())));
             // Само с ключа Spring подписва единствено ако метадатата на IdP носи WantAuthnRequestsSigned.
             builder.authnRequestsSigned(true);
         }
@@ -83,6 +92,21 @@ public class EauthSamlConfig {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+    }
+
+    /** SP метадатата, която чете еАвт. {@code .saml2Metadata()} в SecurityConfig взима този bean автоматично. */
+    @Bean
+    @ConditionalOnExpression("'${trbg.eauth.mode:mock}'.equalsIgnoreCase('saml')")
+    Saml2MetadataResponseResolver eauthMetadataResponseResolver(RelyingPartyRegistrationRepository registrations) {
+        var metadata = new OpenSaml5MetadataResolver();
+        metadata.setEntityDescriptorCustomizer(parameters -> {
+            if (!parameters.getRelyingPartyRegistration().getSigningX509Credentials().isEmpty()) {
+                SPSSODescriptor sp = parameters.getEntityDescriptor().getSPSSODescriptor(SAMLConstants.SAML20P_NS);
+                sp.setAuthnRequestsSigned(true);
+                sp.setWantAssertionsSigned(true);
+            }
+        });
+        return new RequestMatcherMetadataResponseResolver(registrations, metadata);
     }
 
     @Bean

@@ -170,9 +170,8 @@ trbg:
       sp-signing-key-path: ${TRBG_EAUTH_TEST_SP_KEY_PATH:}
       sp-signing-cert-path: ${TRBG_EAUTH_TEST_SP_CERT_PATH:}
     prod:
-      # НЕВАЛИДИРАНО към момента на писане — нужно е потвърждение на точния IdP metadata адрес
-      # (продукционният еквивалент на tfauthbe/saml/metadata/idp) преди реален deploy.
-      idp-metadata-url: ${TRBG_EAUTH_PROD_IDP_METADATA_URL:}
+      # Проверен на 2026-12-23: отговаря, entityID https://eauth.egov.bg. Реален вход още не е изпробван.
+      idp-metadata-url: ${TRBG_EAUTH_PROD_IDP_METADATA_URL:https://eauth.egov.bg/tfauthbe/saml/metadata/idp}
       provider-oid: ${TRBG_EAUTH_PROD_PROVIDER_OID:2.16.100.1.1.208024.1.1}
       service-oid: ${TRBG_EAUTH_PROD_SERVICE_OID:2.16.100.1.1.208024.1.1.1.1}
       level-of-assurance: HIGH

@@ -31,9 +31,9 @@ import org.opensaml.xmlsec.signature.support.Signer;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.saml2.core.OpenSamlInitializationService;
-import org.springframework.security.saml2.provider.service.authentication.OpenSaml5AuthenticationProvider;
 import org.springframework.security.saml2.provider.service.authentication.Saml2AuthenticationException;
 import org.springframework.security.saml2.provider.service.authentication.Saml2AuthenticationToken;
+import org.springframework.security.saml2.provider.service.authentication.Saml2PostAuthenticationRequest;
 import org.springframework.security.saml2.provider.service.registration.RelyingPartyRegistration;
 import org.springframework.security.saml2.provider.service.registration.RelyingPartyRegistrationRepository;
 
@@ -47,6 +47,7 @@ import java.security.cert.X509Certificate;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.Date;
+import java.util.function.Consumer;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -57,6 +58,7 @@ class EauthEncryptedResponseTest {
 
     private static final String IDP = "https://idp.example";
     private static final String ACS = "https://sp.example/login/saml2/sso/eauth";
+    private static final String REQUEST_ID = "REQ1";
 
     @TempDir
     Path dir;
@@ -66,6 +68,10 @@ class EauthEncryptedResponseTest {
     private X509Certificate idpCertificate;
     private KeyPair spKey;
     private X509Certificate spCertificate;
+    private String idpMetadata;
+    private String assertionInResponseTo = REQUEST_ID;
+    private boolean plainAssertion;
+    private Consumer<Assertion> afterSigning = assertion -> { };
 
     @BeforeEach
     void keys() throws Exception {
@@ -95,18 +101,73 @@ class EauthEncryptedResponseTest {
         assertThat(authenticate(response(true, false)).isAuthenticated()).isTrue();
     }
 
-    /** Подпис само вътре в криптираната част не стига: еАвт трябва да подписва целия Response. */
+    /** Така отговаря продукционната еАвт: пликът е без подпис, а подписът е вътре в криптираната част. */
     @Test
-    void encrypted_assertion_in_an_unsigned_response_is_rejected() throws Exception {
+    void encrypted_signed_assertion_in_an_unsigned_response_is_accepted() throws Exception {
+        assertThat(authenticate(response(false, true)).isAuthenticated()).isTrue();
+    }
+
+    /** Сертификатът ни за криптиране е публичен — всеки може да криптира с него, затова подписът е задължителен. */
+    @Test
+    void encrypted_assertion_without_any_signature_is_rejected() throws Exception {
+        assertRejected(response(false, false), "unsigned");
+    }
+
+    @Test
+    void assertion_changed_after_signing_is_rejected() throws Exception {
+        afterSigning = assertion -> assertion.getSubject().getNameID().setValue("another");
+        assertRejected(response(false, true), "signature");
+    }
+
+    @Test
+    void assertion_signed_with_a_foreign_key_is_rejected() throws Exception {
+        String registered = metadataXml();
+        idpKey = spKey;
+        idpCertificate = spCertificate;
         String response = response(false, true);
+        idpMetadata = registered;
+        assertRejected(response, "signature");
+    }
+
+    /** Пликът не е подписан и InResponseTo в него може да се подмени — важи този от подписания assertion. */
+    @Test
+    void assertion_issued_for_another_request_is_rejected() throws Exception {
+        assertionInResponseTo = "OTHER";
+        assertRejected(response(false, true), "");
+        assertionInResponseTo = REQUEST_ID;
+        assertThat(authenticate(response(false, true)).isAuthenticated()).isTrue();
+    }
+
+    @Test
+    void unsigned_assertion_next_to_a_signed_encrypted_one_is_rejected() throws Exception {
+        plainAssertion = true;
+        assertRejected(response(false, true), "unsigned");
+    }
+
+    @Test
+    void assertion_encrypted_for_another_key_is_rejected_without_a_server_error() throws Exception {
+        String response = response(false, true);
+        spKey = idpKey;
+        spCertificate = idpCertificate;
+        assertRejected(response, "");
+    }
+
+    @Test
+    void malformed_response_is_rejected_without_a_server_error() {
+        assertRejected("<not-saml", "");
+    }
+
+    private void assertRejected(String response, String message) {
         assertThatThrownBy(() -> authenticate(response))
-                .isInstanceOf(Saml2AuthenticationException.class).hasMessageContaining("not signed");
+                .isInstanceOf(Saml2AuthenticationException.class).hasMessageContaining(message);
     }
 
     private Authentication authenticate(String response) throws Exception {
         RelyingPartyRegistration registration = repository(true).findByRegistrationId("eauth").mutate()
                 .assertionConsumerServiceLocation(ACS).build();
-        return new OpenSaml5AuthenticationProvider().authenticate(new Saml2AuthenticationToken(registration, response));
+        var request = Saml2PostAuthenticationRequest.withRelyingPartyRegistration(registration)
+                .samlRequest("request").id(REQUEST_ID).build();
+        return new EauthAuthenticationProvider().authenticate(new Saml2AuthenticationToken(registration, response, request));
     }
 
     private String metadata(boolean withKey) throws Exception {
@@ -116,14 +177,7 @@ class EauthEncryptedResponseTest {
     }
 
     private RelyingPartyRegistrationRepository repository(boolean withKey) throws Exception {
-        Path metadata = Files.writeString(dir.resolve("idp.xml"), """
-                <md:EntityDescriptor xmlns:md="urn:oasis:names:tc:SAML:2.0:metadata" entityID="%s">
-                <md:IDPSSODescriptor protocolSupportEnumeration="urn:oasis:names:tc:SAML:2.0:protocol">
-                <md:KeyDescriptor use="signing"><ds:KeyInfo xmlns:ds="http://www.w3.org/2000/09/xmldsig#"><ds:X509Data>
-                <ds:X509Certificate>%s</ds:X509Certificate></ds:X509Data></ds:KeyInfo></md:KeyDescriptor>
-                <md:SingleSignOnService Binding="urn:oasis:names:tc:SAML:2.0:bindings:HTTP-POST"
-                 Location="https://idp.example/sso"/></md:IDPSSODescriptor></md:EntityDescriptor>
-                """.formatted(IDP, Base64.getEncoder().encodeToString(idpCertificate.getEncoded())));
+        Path metadata = Files.writeString(dir.resolve("idp.xml"), idpMetadata != null ? idpMetadata : metadataXml());
         String key = withKey ? pem("sp.key", "PRIVATE KEY", spKey.getPrivate().getEncoded()) : null;
         String cert = withKey ? pem("sp.crt", "CERTIFICATE", spCertificate.getEncoded()) : null;
         var env = new EauthProperties.EnvironmentConfig(metadata.toUri().toString(), "1.2.3", "1.2.3.4", "HIGH",
@@ -132,12 +186,24 @@ class EauthEncryptedResponseTest {
                 EauthProperties.Environment.PROD, null, "https://sp.example", null, env));
     }
 
+    private String metadataXml() throws Exception {
+        return """
+                <md:EntityDescriptor xmlns:md="urn:oasis:names:tc:SAML:2.0:metadata" entityID="%s">
+                <md:IDPSSODescriptor protocolSupportEnumeration="urn:oasis:names:tc:SAML:2.0:protocol">
+                <md:KeyDescriptor use="signing"><ds:KeyInfo xmlns:ds="http://www.w3.org/2000/09/xmldsig#"><ds:X509Data>
+                <ds:X509Certificate>%s</ds:X509Certificate></ds:X509Data></ds:KeyInfo></md:KeyDescriptor>
+                <md:SingleSignOnService Binding="urn:oasis:names:tc:SAML:2.0:bindings:HTTP-POST"
+                 Location="https://idp.example/sso"/></md:IDPSSODescriptor></md:EntityDescriptor>
+                """.formatted(IDP, Base64.getEncoder().encodeToString(idpCertificate.getEncoded()));
+    }
+
     private String response(boolean signResponse, boolean signAssertion) throws Exception {
         Instant now = Instant.now();
         NameID nameId = build(NameID.DEFAULT_ELEMENT_NAME);
         nameId.setValue("person");
         SubjectConfirmationData data = build(SubjectConfirmationData.DEFAULT_ELEMENT_NAME);
         data.setRecipient(ACS);
+        data.setInResponseTo(assertionInResponseTo);
         data.setNotOnOrAfter(now.plusSeconds(300));
         SubjectConfirmation confirmation = build(SubjectConfirmation.DEFAULT_ELEMENT_NAME);
         confirmation.setMethod(SubjectConfirmation.METHOD_BEARER);
@@ -156,6 +222,7 @@ class EauthEncryptedResponseTest {
         assertion.setConditions(conditions);
         if (signAssertion) {
             sign(assertion);
+            afterSigning.accept(assertion);
         }
 
         var dataEncryption = new DataEncryptionParameters();
@@ -172,9 +239,16 @@ class EauthEncryptedResponseTest {
         response.setID("R1");
         response.setIssueInstant(now);
         response.setDestination(ACS);
+        response.setInResponseTo(REQUEST_ID);
         response.setIssuer(issuer());
         response.setStatus(status);
         response.getEncryptedAssertions().add(new Encrypter(dataEncryption, keyEncryption).encrypt(assertion));
+        if (plainAssertion) {
+            Assertion plain = XMLObjectSupport.cloneXMLObject(assertion);
+            plain.setSignature(null);
+            plain.setID("A2");
+            response.getAssertions().add(plain);
+        }
         if (signResponse) {
             sign(response);
         }

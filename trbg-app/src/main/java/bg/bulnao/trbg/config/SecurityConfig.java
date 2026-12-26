@@ -2,6 +2,7 @@ package bg.bulnao.trbg.config;
 
 import bg.bulnao.trbg.m08.adapter.in.security.JwtAuthenticationFilter;
 import bg.bulnao.trbg.m08.adapter.in.security.PartnerJwtAuthenticationFilter;
+import bg.bulnao.trbg.m08.adapter.in.security.saml.EauthAuthenticationProvider;
 import bg.bulnao.trbg.m08.adapter.in.security.saml.EauthSamlAuthenticationFailureHandler;
 import bg.bulnao.trbg.m08.adapter.in.security.saml.EauthSamlAuthenticationSuccessHandler;
 import jakarta.servlet.http.HttpServletResponse;
@@ -11,6 +12,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -242,6 +244,7 @@ public class SecurityConfig {
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
         if (eauthSamlEnabled) {
             http.saml2Login(saml2 -> saml2
+                    .authenticationManager(new ProviderManager(new EauthAuthenticationProvider()))
                     .authenticationRequestResolver(eauthAuthenticationRequestResolver.getObject())
                     .successHandler(eauthSamlSuccessHandler)
                     .failureHandler(eauthSamlFailureHandler));

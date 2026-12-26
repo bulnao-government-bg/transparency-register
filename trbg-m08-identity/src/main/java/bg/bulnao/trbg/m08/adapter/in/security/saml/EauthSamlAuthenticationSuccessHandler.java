@@ -18,7 +18,7 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 
 /**
- * ACS success handler — Spring Security ({@code OpenSaml4AuthenticationProvider}, вградено в
+ * ACS success handler — Spring Security ({@link EauthAuthenticationProvider}, закачен в
  * {@code .saml2Login()}) вече е валидирал подписа/условията на SAML Response-a, преди тази точка
  * изобщо да се стигне. Тук решаваме какво следва за доказаната самоличност: има акаунт → вход (СЪЩАТА
  * проверка като мок JSON потока, виж {@link EauthLoginService}), няма → билет за регистрация

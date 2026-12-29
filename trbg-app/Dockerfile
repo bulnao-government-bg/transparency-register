@@ -40,6 +40,9 @@ RUN mvn -B -q -pl trbg-app -am clean package -DskipTests
 
 # ---- Runtime stage ----
 FROM eclipse-temurin:21-jre-jammy
+# Поправките по сигурността, които базовият образ още не съдържа. Слоят се кешира —
+# за нови поправки: docker build --pull --no-cache.
+RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 
 RUN useradd --system --no-create-home trbg

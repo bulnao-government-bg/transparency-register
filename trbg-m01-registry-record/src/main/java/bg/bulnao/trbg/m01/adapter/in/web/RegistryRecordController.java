@@ -43,15 +43,6 @@ import java.util.UUID;
  * самоличностно съвпадение) ({@link #requireAccess}) — SecurityConfig ги
  * ограничава само до EXTERNAL_SELF_SERVICE_ROLES, но самата собственост върху
  * КОНКРЕТНАТА партида се проверява тук.
- *
- * <p>{@code GET .../draft-acts} е самостоятелен read-only ендпойнт (не
- * self-service, не изисква собственост) — захранва picker-а за обвързване
- * на срещи (М04) с вече декларирани проекти на актове, вместо свободен текст
- * (виж {@code CALENDAR_USER} в trbg-web-public/NewMeetingPage.jsx). Покрит е
- * от общото {@code /api/v1/registry-records/*} → {@code authenticated()}
- * правило в SecurityConfig — данните вече са публично видими през
- * публичната справка/законодателния отпечатък (М06/М07), затова достъпът за
- * всеки логнат потребител не е нов вид разкриване.
  */
 @RestController
 @RequestMapping("/api/v1/registry-records")
@@ -126,19 +117,6 @@ class RegistryRecordController {
                 .map(r -> toSummary(r, accountId))
                 .toList();
         return ResponseEntity.ok(records);
-    }
-
-    /**
-     * Всички декларирани проекти на актове от вписани (REGISTERED) партиди,
-     * сплескани в един списък — за picker-а на CALENDAR_USER при вписване на
-     * среща (М04), вместо свободен текст на сигнатура/номер на консултация.
-     */
-    @GetMapping("/draft-acts")
-    ResponseEntity<List<DeclaredDraftActResponse>> declaredDraftActs() {
-        List<DeclaredDraftActResponse> result = findRegistryRecord.findByStatus(RegistrationStatus.REGISTERED).stream()
-                .flatMap(r -> r.draftActs().stream().map(d -> toDeclaredDraftAct(r, d)))
-                .toList();
-        return ResponseEntity.ok(result);
     }
 
     /**
@@ -353,12 +331,6 @@ class RegistryRecordController {
             return "OWNER";
         }
         return "REPRESENTATIVE";
-    }
-
-    private static DeclaredDraftActResponse toDeclaredDraftAct(RegistryRecord r, DraftActReference d) {
-        return new DeclaredDraftActResponse(
-                r.id().toString(), r.registrationNumber().map(RegistrationNumber::value).orElse(null),
-                displayName(r), d.actType(), d.actId().orElse(null), d.actLink().orElse(null), d.actDescription());
     }
 
     private static String displayName(RegistryRecord r) {
@@ -618,10 +590,4 @@ class RegistryRecordController {
     record RegistryRecordSummaryResponse(String id, String entryType, String status, String registrationNumber,
                                           String displayName, String relationship) {
     }
-
-    /** Един декларирана проект на акт, сплескан от партида — виж {@link #declaredDraftActs()}. */
-    record DeclaredDraftActResponse(String registryRecordId, String registrationNumber, String representativeName,
-                                     String actType, String actId, String actLink, String actDescription) {
-    }
 }
-

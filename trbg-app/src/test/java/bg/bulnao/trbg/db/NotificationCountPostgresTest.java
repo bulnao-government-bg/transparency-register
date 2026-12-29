@@ -24,7 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /** Броячът на непрочетени по партида срещу реален Postgres (виж {@link FlywayMigrationsTest}). */
 @EnabledIfSystemProperty(named = "trbg.test.pg-url", matches = ".*//(localhost|127\\.0\\.0\\.1).*")
-@SpringBootTest(properties = "trbg.jwt.secret=notification-count-test-only-secret-0123456789")
+@SpringBootTest(properties = {"trbg.jwt.secret=notification-count-test-only-secret-0123456789", "trbg.eauth.mode=mock"})
 class NotificationCountPostgresTest {
 
     @DynamicPropertySource

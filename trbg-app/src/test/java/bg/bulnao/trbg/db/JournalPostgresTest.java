@@ -37,7 +37,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * -Dsurefire.failIfNoSpecifiedTests=false -Dtrbg.test.pg-url=jdbc:postgresql://localhost:55432/postgres}
  */
 @EnabledIfSystemProperty(named = "trbg.test.pg-url", matches = ".*//(localhost|127\\.0\\.0\\.1).*")
-@SpringBootTest(properties = "trbg.jwt.secret=journal-concurrency-test-only-secret-0123456789")
+@SpringBootTest(properties = {"trbg.jwt.secret=journal-concurrency-test-only-secret-0123456789", "trbg.eauth.mode=mock"})
 class JournalPostgresTest {
 
     @DynamicPropertySource

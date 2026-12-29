@@ -21,6 +21,7 @@
 #     listen_addresses изисква пълен restart, не reload:
 #       sudo systemctl restart postgresql
 #   - .env съдържа TRBG_JWT_SECRET и TRBG_INTERNAL_GATEWAY_SECRET (openssl rand -base64 48)
+#   - .env съдържа TRBG_EAUTH_MODE=saml (с mock скриптът отказва)
 #   - deploy/nginx/certs/{server.crt,server.key,public.crt,public.key}
 #       (→ scripts/gen-selfsigned-certs.sh [bo-host] [public-hostname]); trusted-qtsp-bundle.pem се копира
 #       автоматично от deploy/nginx/trusted-qtsp-bundle.pem (в git)
@@ -61,6 +62,10 @@ JWT_SECRET="$(req TRBG_JWT_SECRET)"
 [[ -n "${JWT_SECRET//[[:space:]]/}" ]] || { echo "!! TRBG_JWT_SECRET липсва в .env"; exit 1; }
 GATEWAY_SECRET="$(req TRBG_INTERNAL_GATEWAY_SECRET)"
 [[ -n "${GATEWAY_SECRET//[[:space:]]/}" ]] || { echo "!! TRBG_INTERNAL_GATEWAY_SECRET липсва в .env (openssl rand -base64 48)"; exit 1; }
+
+# Пробният вход (mock) пуска всеки с чуждо ЕГН, вкл. като администратор — тук се допуска само реалната еАвт.
+EAUTH_MODE="$(req TRBG_EAUTH_MODE | tr -d '[:space:]')"
+[[ "${EAUTH_MODE,,}" == "saml" ]] || { echo "!! TRBG_EAUTH_MODE в .env трябва да е saml (сега: '${EAUTH_MODE}')"; exit 1; }
 
 # QTSP bundle-ът е в git (публични root + междинни CA на B-Trust/StampIT/Evrotrust) — винаги се подменя с
 # версията от repo-то, за да няма ръчно поставен непълен файл (само междинни CA без root = "unable to get issuer").

@@ -9,8 +9,7 @@ import java.util.Optional;
  * <p>{@code actType}/{@code actLink}/{@code actDescription} са допълнителни,
  * незадължителни полета, огледални на {@code bg.bulnao.trbg.m01.domain.DraftActReference}
  * (М01) — попълват се, когато потребителят избере проект на акт от вече
- * декларираните данни на представител на интереси (виж
- * {@code GET /api/v1/registry-records/draft-acts}), вместо да въвежда свободен
+ * декларираните данни на представител на интереси, вместо да въвежда свободен
  * текст. Не заменят {@code nationalAssemblySignature}/{@code pokConsultationNumber}
  * (нормативно изискваните полета по чл. 10, ал. 1, т. 4) — само ги допълват с
  * контекста от М01 (тип на акта, линк, допълнителна информация).

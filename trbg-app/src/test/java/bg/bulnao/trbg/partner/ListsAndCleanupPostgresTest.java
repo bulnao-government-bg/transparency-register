@@ -20,7 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /** Нощното чистене на партньорските заявки и списъкът на потребителите срещу реален Postgres. */
 @EnabledIfSystemProperty(named = "trbg.test.pg-url", matches = ".*//(localhost|127\\.0\\.0\\.1).*")
-@SpringBootTest(properties = "trbg.jwt.secret=lists-cleanup-test-only-secret-0123456789abc")
+@SpringBootTest(properties = {"trbg.jwt.secret=lists-cleanup-test-only-secret-0123456789abc", "trbg.eauth.mode=mock"})
 class ListsAndCleanupPostgresTest {
 
     @DynamicPropertySource

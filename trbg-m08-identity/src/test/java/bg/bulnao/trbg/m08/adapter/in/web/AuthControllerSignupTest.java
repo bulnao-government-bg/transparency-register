@@ -32,7 +32,7 @@ class AuthControllerSignupTest {
         AppendJournalEntry journal = mock(AppendJournalEntry.class);
         AuthController controller = new AuthController(mock(UserAccountService.class), mock(JwtService.class),
                 mock(ObjectProvider.class), mock(ObjectProvider.class), mock(EauthLoginService.class),
-                mock(EauthOneTimeCodeStore.class), new EauthProperties(null, null, null, null, null, null),
+                mock(EauthOneTimeCodeStore.class), new EauthProperties(EauthProperties.Mode.MOCK, null, null, null, null, null),
                 new EauthSignupService(mock(NaturalPersonLookupPort.class), register, journal));
 
         controller.signUpInterestRepresentative(new AuthController.InterestRepresentativeSignupRequest("9005171234", "Иван Тестов", true));

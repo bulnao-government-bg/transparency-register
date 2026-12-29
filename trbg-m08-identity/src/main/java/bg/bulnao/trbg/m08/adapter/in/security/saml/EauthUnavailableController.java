@@ -12,7 +12,7 @@ import java.nio.charset.StandardCharsets;
 
 /** Стига се дотук само ако метадатата на еАвт не е заредена — иначе SAML филтърът отговаря преди контролерите. */
 @RestController
-@ConditionalOnExpression("'${trbg.eauth.mode:mock}'.equalsIgnoreCase('saml')")
+@ConditionalOnExpression("'${trbg.eauth.mode:}'.equalsIgnoreCase('saml')")
 class EauthUnavailableController {
 
     private final EauthProperties eauthProperties;

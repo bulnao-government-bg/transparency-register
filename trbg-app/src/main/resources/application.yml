@@ -139,11 +139,11 @@ trbg:
     # Подател — формат "Име <адрес>". Точният адрес се потвърждава от Сметната палата.
     from: "${TRBG_MAIL_FROM:Регистър за прозрачност <delovodstvo@bulnao.government.bg>}"
   eauth:
-    # Реален вход през еАвт 2.0 (SAML 2.0 SSO, виж EauthSamlConfig) — mock (по подразбиране) →
+    # Реален вход през еАвт 2.0 (SAML 2.0 SSO, виж EauthSamlConfig) — mock →
     # dev JSON поток (AuthController/IdentityProviderPort), НЕ засегнат от нищо по-долу; saml →
     # включва и браузърния SAML2 redirect поток паралелно (SecurityConfig.saml2Login). Собствен
-    # ключ, НЕ профилът `prod` — огледално на trbg.regix.mode.
-    mode: ${TRBG_EAUTH_MODE:mock}
+    # ключ, НЕ профилът `prod`. Без стойност приложението отказва да стартира (EauthProperties).
+    mode: ${TRBG_EAUTH_MODE:}
     # test/prod — кой от наборите долу захранва ЕДИНСТВЕНАТА RelyingPartyRegistration "eauth"
     # (ACS адресът е фиксиран от регистрацията пред ДАЕУ за средата, виж заявлението за
     # присъединяване — не могат две едновременни регистрации на един и същ ACS път).

@@ -48,7 +48,7 @@ import java.security.cert.X509Certificate;
 public class EauthSamlConfig {
 
     @Bean
-    @ConditionalOnExpression("'${trbg.eauth.mode:mock}'.equalsIgnoreCase('saml')")
+    @ConditionalOnExpression("'${trbg.eauth.mode:}'.equalsIgnoreCase('saml')")
     RelyingPartyRegistrationRepository eauthRelyingPartyRegistrationRepository(EauthProperties props) {
         EauthProperties.EnvironmentConfig env = props.active();
         if (env.idpMetadataUrl() == null || env.idpMetadataUrl().isBlank()) {
@@ -96,7 +96,7 @@ public class EauthSamlConfig {
 
     /** SP метадатата, която чете еАвт. {@code .saml2Metadata()} в SecurityConfig взима този bean автоматично. */
     @Bean
-    @ConditionalOnExpression("'${trbg.eauth.mode:mock}'.equalsIgnoreCase('saml')")
+    @ConditionalOnExpression("'${trbg.eauth.mode:}'.equalsIgnoreCase('saml')")
     Saml2MetadataResponseResolver eauthMetadataResponseResolver(RelyingPartyRegistrationRepository registrations) {
         var metadata = new OpenSaml5MetadataResolver();
         metadata.setEntityDescriptorCustomizer(parameters -> {
@@ -110,7 +110,7 @@ public class EauthSamlConfig {
     }
 
     @Bean
-    @ConditionalOnExpression("'${trbg.eauth.mode:mock}'.equalsIgnoreCase('saml')")
+    @ConditionalOnExpression("'${trbg.eauth.mode:}'.equalsIgnoreCase('saml')")
     Saml2AuthenticationRequestResolver eauthAuthenticationRequestResolver(
             RelyingPartyRegistrationRepository registrations, EauthProperties props) {
         var resolver = new OpenSaml5AuthenticationRequestResolver(registrations);

@@ -13,7 +13,7 @@ import bg.bulnao.trbg.m08.domain.AuthenticatedIdentity;
  * е окабелена паралелно през Spring Security ({@code .saml2Login()}, виж
  * {@code EauthSamlConfig}/{@code EauthSamlAuthenticationSuccessHandler} в
  * {@code adapter.in.security.saml}), активна при {@code trbg.eauth.mode=saml}. Този порт остава
- * само за dev mock пътя ({@code trbg.eauth.mode=mock}, по подразбиране).
+ * само за dev mock пътя ({@code trbg.eauth.mode=mock}).
  */
 public interface IdentityProviderPort {
 

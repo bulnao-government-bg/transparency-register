@@ -31,7 +31,7 @@ import java.util.Base64;
  * ({@code .saml2Login()} в {@code SecurityConfig}, виж {@code EauthSamlConfig}
  * /{@code EauthSamlAuthenticationSuccessHandler}), не през JSON ендпойнтите тук.
  * {@code credentialToken} по-долу е dev mock симулация на резултата от подписването (виж
- * {@code MockIdentityProviderAdapter}) — активна по подразбиране ({@code trbg.eauth.mode=mock}),
+ * {@code MockIdentityProviderAdapter}) — активна само при {@code trbg.eauth.mode=mock},
  * паралелно на реалния SAML2 поток, не като заместена от него.
  */
 @RestController

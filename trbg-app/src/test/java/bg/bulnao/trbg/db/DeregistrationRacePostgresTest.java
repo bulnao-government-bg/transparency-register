@@ -34,7 +34,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /** Одобряване на заявление за заличаване, докато оттеглянето му още не е комитнато (виж {@link FlywayMigrationsTest}). */
 @EnabledIfSystemProperty(named = "trbg.test.pg-url", matches = ".*//(localhost|127\\.0\\.0\\.1).*")
-@SpringBootTest(properties = "trbg.jwt.secret=deregistration-race-test-only-secret-0123456789")
+@SpringBootTest(properties = {"trbg.jwt.secret=deregistration-race-test-only-secret-0123456789", "trbg.eauth.mode=mock"})
 class DeregistrationRacePostgresTest {
 
     @DynamicPropertySource

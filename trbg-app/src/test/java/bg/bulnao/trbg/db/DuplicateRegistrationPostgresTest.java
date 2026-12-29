@@ -23,7 +23,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /** Дубликатите се виждат от базата и стават разбираем отказ, а не 500 (виж {@link FlywayMigrationsTest}). */
 @EnabledIfSystemProperty(named = "trbg.test.pg-url", matches = ".*//(localhost|127\\.0\\.0\\.1).*")
-@SpringBootTest(properties = "trbg.jwt.secret=duplicate-registration-test-only-secret-0123456789")
+@SpringBootTest(properties = {"trbg.jwt.secret=duplicate-registration-test-only-secret-0123456789", "trbg.eauth.mode=mock"})
 class DuplicateRegistrationPostgresTest {
 
     @DynamicPropertySource

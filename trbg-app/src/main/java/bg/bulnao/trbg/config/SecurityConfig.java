@@ -30,7 +30,7 @@ import java.util.List;
 /**
  * Централна конфигурация на достъпа за REST API-то (раздел "Уеб интерфейс" —
  * вход само през eAuth, никъде няма поле за парола). Два паралелни входа:
- * dev mock JSON поток ({@code trbg.eauth.mode=mock}, по подразбиране — виж
+ * dev mock JSON поток ({@code trbg.eauth.mode=mock} — виж
  * {@code AuthController}/{@code IdentityProviderPort}) и реалният SAML2 SSO поток
  * ({@code trbg.eauth.mode=saml} — {@code .saml2Login()} по-долу, виж
  * {@code bg.bulnao.trbg.m08.adapter.in.security.saml.EauthSamlConfig}).
@@ -67,8 +67,8 @@ public class SecurityConfig {
     private final PartnerJwtAuthenticationFilter partnerJwtAuthenticationFilter;
     private final List<String> allowedOrigins;
     /** {@code trbg.eauth.mode=saml} → регистрира и SAML2 SSO към еАвт 2.0 (виж
-     * {@code bg.bulnao.trbg.m08.adapter.in.security.saml.EauthSamlConfig}). По подразбиране
-     * ({@code mock}) остава изключено — нито един от SAML beans-ите по-долу не се докосва,
+     * {@code bg.bulnao.trbg.m08.adapter.in.security.saml.EauthSamlConfig}). При
+     * {@code mock} остава изключено — нито един от SAML beans-ите по-долу не се докосва,
      * няма мрежов достъп при dev/mock старт. */
     private final boolean eauthSamlEnabled;
     private final ObjectProvider<Saml2AuthenticationRequestResolver> eauthAuthenticationRequestResolver;
@@ -78,7 +78,7 @@ public class SecurityConfig {
     public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter,
                            PartnerJwtAuthenticationFilter partnerJwtAuthenticationFilter,
                            @Value("${trbg.web.allowed-origins:http://localhost:5173,http://localhost:5174}") List<String> allowedOrigins,
-                           @Value("${trbg.eauth.mode:mock}") String eauthMode,
+                           @Value("${trbg.eauth.mode:}") String eauthMode,
                            ObjectProvider<Saml2AuthenticationRequestResolver> eauthAuthenticationRequestResolver,
                            EauthSamlAuthenticationSuccessHandler eauthSamlSuccessHandler,
                            EauthSamlAuthenticationFailureHandler eauthSamlFailureHandler) {

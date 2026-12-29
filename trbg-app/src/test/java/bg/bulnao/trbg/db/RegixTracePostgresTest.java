@@ -26,7 +26,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /** Следата от RegiX справка остава и при отменено подаване (пускане — виж {@link JournalPostgresTest}). */
 @EnabledIfSystemProperty(named = "trbg.test.pg-url", matches = ".*//(localhost|127\\.0\\.0\\.1).*")
-@SpringBootTest(properties = "trbg.jwt.secret=regix-trace-test-only-secret-0123456789abc")
+@SpringBootTest(properties = {"trbg.jwt.secret=regix-trace-test-only-secret-0123456789abc", "trbg.eauth.mode=mock"})
 class RegixTracePostgresTest {
 
     @DynamicPropertySource

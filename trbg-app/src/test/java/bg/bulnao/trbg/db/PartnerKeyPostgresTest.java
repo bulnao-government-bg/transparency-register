@@ -18,7 +18,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /** Целевият UPDATE на партньорския ключ срещу реален Postgres (пускане — виж {@link JournalPostgresTest}). */
 @EnabledIfSystemProperty(named = "trbg.test.pg-url", matches = ".*//(localhost|127\\.0\\.0\\.1).*")
-@SpringBootTest(properties = "trbg.jwt.secret=partner-key-test-only-secret-0123456789abc")
+@SpringBootTest(properties = {"trbg.jwt.secret=partner-key-test-only-secret-0123456789abc", "trbg.eauth.mode=mock"})
 class PartnerKeyPostgresTest {
 
     @DynamicPropertySource

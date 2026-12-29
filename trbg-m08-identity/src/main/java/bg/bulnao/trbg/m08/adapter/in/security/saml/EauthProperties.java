@@ -5,7 +5,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 /**
  * Конфигурация на реалната SAML2 SSO интеграция с еАвт 2.0 (виж {@code EauthSamlConfig},
  * приложения "e-Avt2.0_Integration_SP_v1.4.docx" + заявлението за присъединяване с издадените
- * OID-та). {@code mode=MOCK} (по подразбиране) → dev mock адаптерът на {@code IdentityProviderPort}
+ * OID-та). Режимът е задължителен — без него приложението не стартира, за да не тръгне по невнимание с
+ * пробния вход. {@code mode=MOCK} → dev mock адаптерът на {@code IdentityProviderPort}
  * остава единственият вход; {@code mode=SAML} включва паралелно и браузърния SAML2 redirect поток
  * — двете НЕ се изключват взаимно на ниво Spring bean (виж модулния pom.xml).
  *
@@ -53,7 +54,8 @@ public record EauthProperties(
 
     public EauthProperties {
         if (mode == null) {
-            mode = Mode.MOCK;
+            throw new IllegalStateException("trbg.eauth.mode не е зададен. Задайте TRBG_EAUTH_MODE=saml (реален вход) "
+                    + "или TRBG_EAUTH_MODE=mock (само за разработка — вход с ЕГН без никаква проверка).");
         }
         if (environment == null) {
             environment = Environment.TEST;

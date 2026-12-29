@@ -44,8 +44,5 @@ export const registryRecords = {
   // Кои представляващи трябва да подпишат (виж DeclarationController#requirement).
   signingRequirement: (registryRecordId) =>
     api.get(`/api/v1/registry-records/${registryRecordId}/declaration/requirement`, { auth: true }),
-  // Всички декларирани проекти на актове от вписани партиди — за picker-а при
-  // вписване на среща (М04), вместо свободен текст (виж NewMeetingPage.jsx).
-  listDeclaredDraftActs: () => api.get("/api/v1/registry-records/draft-acts", { auth: true }),
 };
 

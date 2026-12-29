@@ -22,7 +22,7 @@ import java.util.Map;
  */
 @Component
 // Само при trbg.eauth.mode=mock; при saml имената идват от RegiX (виж RegixNaturalPersonLookupAdapter).
-@ConditionalOnProperty(name = "trbg.eauth.mode", havingValue = "mock", matchIfMissing = true)
+@ConditionalOnProperty(name = "trbg.eauth.mode", havingValue = "mock")
 public class MockNaturalPersonLookupAdapter implements NaturalPersonLookupPort {
 
     private static final Map<String, String> SEED_NAMES = Map.of(

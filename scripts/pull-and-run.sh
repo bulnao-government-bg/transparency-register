@@ -42,6 +42,11 @@ if [[ -z "${JWT_SECRET_LINE//[[:space:]]/}" ]]; then
     exit 1
 fi
 
+if ! grep -qE '^[[:space:]]*TRBG_EAUTH_MODE=(mock|saml)' .env; then
+    echo "!! TRBG_EAUTH_MODE липсва в .env: saml (реален вход) или mock (само за разработка, вход с ЕГН без проверка)."
+    exit 1
+fi
+
 # Само портът на back-office контейнера ни трябва в самия скрипт — не source-ваме
 # целия .env (стойности с интервали/спец. символи, напр. TRBG_MAIL_FROM, чупят
 # `source`). Всичко останало отива в контейнера през `docker run --env-file`.
